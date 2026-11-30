@@ -501,6 +501,68 @@
             box-shadow: 0 4px 14px rgba(97, 218, 251, 0.25);
         }
 
+        /* Mini Decryption & Door-Open Reveal Animation */
+        .door-card.door-decrypting {
+            animation: doorDecryptBurst 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .door-card.door-decrypting::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                180deg,
+                transparent 0%,
+                rgba(97, 218, 251, 0.45) 48%,
+                rgba(255, 255, 255, 0.85) 50%,
+                rgba(217, 56, 138, 0.45) 52%,
+                transparent 100%
+            );
+            transform: translateY(-100%);
+            animation: doorScanSweep 0.46s ease-out forwards;
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        .door-card.just-opened {
+            animation: doorRevealPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes doorDecryptBurst {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 14px rgba(217, 56, 138, 0.35);
+            }
+            45% {
+                transform: scale(1.045);
+                border-color: #ffffff;
+                box-shadow: 0 0 26px rgba(97, 218, 251, 0.75), inset 0 0 24px rgba(97, 218, 251, 0.35);
+            }
+            100% {
+                transform: scale(0.98);
+                opacity: 0.85;
+            }
+        }
+
+        @keyframes doorScanSweep {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100%); }
+        }
+
+        @keyframes doorRevealPop {
+            0% {
+                transform: scale(0.94);
+                filter: brightness(1.65) contrast(1.15);
+                box-shadow: 0 0 24px rgba(63, 185, 80, 0.75);
+            }
+            100% {
+                transform: scale(1);
+                filter: brightness(1) contrast(1);
+            }
+        }
+
         /* State 4: Date reached, awaiting upload */
         .door-card.state-standby {
             cursor: default;
@@ -676,6 +738,23 @@
 
         .lightbox.active {
             display: flex;
+        }
+
+        .lightbox.active .lightbox-content {
+            animation: lightboxTelemetryIn 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes lightboxTelemetryIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.93) translateY(8px);
+                filter: brightness(1.3);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+                filter: brightness(1);
+            }
         }
 
         .lightbox-content {
@@ -1448,6 +1527,7 @@ const REBEKAH_SVG = `
 let devMode = new URLSearchParams(window.location.search).get('dev') === '1';
 let openedDoors = loadOpenedDoors();
 let currentLightboxDay = null;
+let lastUnlockedDay = null;
 let adminDraftDoors = {};
 let resetConfirmPending = false;
 let resetConfirmTimer = null;
@@ -1654,7 +1734,8 @@ function renderCalendar() {
             `;
         } else if (!isOpened) {
             card.classList.add('state-ready');
-            card.onclick = () => handleDoorClick(day);
+            card.setAttribute('data-door-day', day);
+            card.onclick = (e) => handleDoorClick(day, e.currentTarget);
             card.innerHTML = `
                 <div class="door-top-bar">
                     <span class="door-number">${paddedDay}</span>
@@ -1668,6 +1749,10 @@ function renderCalendar() {
             `;
         } else {
             card.classList.add('state-opened');
+            if (lastUnlockedDay === day) {
+                card.classList.add('just-opened');
+                lastUnlockedDay = null;
+            }
             card.onclick = () => openLightboxForDay(day);
             const cmdrText = payload.cmdr ? `CMDR ${payload.cmdr.replace(/^CMDR\s+/i, '')}` : 'Project Nahla';
             card.innerHTML = `
@@ -1692,15 +1777,35 @@ function renderCalendar() {
     }
 }
 
-function handleDoorClick(day) {
+function handleDoorClick(day, cardEl) {
     if (!isDoorTimeUnlocked(day)) return;
     const payload = getDoorPayload(day);
     if (!payload) return;
 
     if (!openedDoors.includes(day)) {
+        const targetCard = cardEl || document.querySelector(`[data-door-day="${day}"]`);
+        if (targetCard && !targetCard.classList.contains('door-decrypting')) {
+            targetCard.classList.add('door-decrypting');
+            const badge = targetCard.querySelector('.door-badge');
+            const label = targetCard.querySelector('.door-center-label');
+            if (badge) badge.textContent = 'DECODING...';
+            if (label) label.textContent = 'ACCESS GRANTED';
+
+            setTimeout(() => {
+                openedDoors.push(day);
+                openedDoors.sort((a, b) => a - b);
+                saveOpenedDoors();
+                lastUnlockedDay = day;
+                renderCalendar();
+                openLightboxForDay(day);
+            }, 440);
+            return;
+        }
+
         openedDoors.push(day);
         openedDoors.sort((a, b) => a - b);
         saveOpenedDoors();
+        lastUnlockedDay = day;
         renderCalendar();
     }
     openLightboxForDay(day);
