@@ -503,7 +503,7 @@
 
         /* Mini Decryption & Door-Open Reveal Animation */
         .door-card.door-decrypting {
-            animation: doorDecryptBurst 2.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: doorDecryptBurst 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
             pointer-events: none;
             z-index: 5;
         }
@@ -521,7 +521,7 @@
                 transparent 100%
             );
             transform: translateY(-100%);
-            animation: doorScanSweep 2.38s ease-out forwards;
+            animation: doorScanSweep 1.88s ease-out forwards;
             z-index: 4;
             pointer-events: none;
         }
@@ -1813,7 +1813,7 @@ function handleDoorClick(day, cardEl) {
                 lastUnlockedDay = day;
                 renderCalendar();
                 openLightboxForDay(day);
-            }, 2440);
+            }, 1940);
             return;
         }
 
