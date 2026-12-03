@@ -202,6 +202,12 @@
             letter-spacing: 2px;
         }
 
+       #moonclock,
+        #moonclock-coordinated {
+            contain: content;
+            font-variant-numeric: tabular-nums;
+        }
+
 
 
         .time-highlight {
@@ -943,19 +949,17 @@
             100% { fill-opacity: 0.06; stroke-opacity: 0.4; }
         }
 
-       @keyframes rebekahPulse {
-    0%, 100% { 
-        box-shadow: 0 0 12px rgba(255, 80, 120, 0.9),
-                    0 0 18px rgba(255, 40, 80, 0.5);
+      @keyframes rebekahPulse {
+    0%, 100% {
+        opacity: 0.85;
         transform: translateX(-50%) rotate(266deg) translateY(42px) scale(1);
     }
-    50% { 
-        box-shadow: 0 0 20px rgba(255, 80, 120, 1),
-                    0 0 30px rgba(255, 40, 80, 0.8),
-                    0 0 40px rgba(255, 40, 80, 0.4);
+    50% {
+        opacity: 1;
         transform: translateX(-50%) rotate(266deg) translateY(42px) scale(1.15);
     }
 }
+
 
        .live-highlight {
        color: #8ffaff; /* slightly brighter cyan */
@@ -1344,25 +1348,19 @@
        /* Pulse animation for the weather dot */
 #temp-wave-dot {
     transform-origin: center;
-    transform-box: fill-box; /* Ensures it scales from its own center */
+    transform-box: fill-box;
+    filter: drop-shadow(0 0 5px rgba(58, 242, 255, 0.85));
     animation: tempDotPulse 2s infinite ease-in-out;
-}      
+}
 
 @keyframes tempDotPulse {
-    0% {
+    0%, 100% {
         transform: scale(1);
-        fill-opacity: 1;
-        filter: drop-shadow(0 0 2px rgba(58, 242, 255, 0.5));
+        fill-opacity: 0.8;
     }
     50% {
-        transform: scale(1.5); /* Grows 50% larger */
-        fill-opacity: 0.8;
-        filter: drop-shadow(0 0 8px rgba(58, 242, 255, 1)); /* Bright glow */
-    }
-    100% {
-        transform: scale(1);
+        transform: scale(1.5);
         fill-opacity: 1;
-        filter: drop-shadow(0 0 2px rgba(58, 242, 255, 0.5));
     }
 }
 
@@ -1546,7 +1544,7 @@
     </div>
     <div class="header-title">
         <div class="title-main">Nahla Tracker</div>
-        <div class="title-sub">LIVE • version 1.62</div>
+        <div class="title-sub">LIVE • version 1.63</div>
     </div>
 </div>
 
@@ -2327,67 +2325,55 @@ var REBEKAH_ANCHOR = new Date("${rebekah}");
 `);
 }
 
+const DOM_CACHE = {
+    status: document.getElementById("status"),
+    hope: document.getElementById("hope"),
+    band: document.getElementById("band"),
+    rebekah: document.getElementById("rebekah"),
+    moon: document.getElementById("moonclock"),
+    nct: document.getElementById("moonclock-coordinated"),
+    nextPhase: document.getElementById("next-phase-timer")
+};
+
+let lastWholeSecond = -1;
+
 function updateDisplay() {
     const now = new Date();
     const cycle = get_cycle_state(now);
+    const wrapped = cycle.wrappedSeconds;
 
-    const phaseIndex0      = cycle.phaseIndex0;
-    const continuousPhase0 = cycle.continuousPhase0;
-    const phaseNumber      = cycle.phaseNumber;
-    const wrapped          = cycle.wrappedSeconds;
-    const hoursIntoDay     = cycle.hoursIntoDay;
+    // Full 50ms speed for both centisecond clocks
+    if (DOM_CACHE.moon) DOM_CACHE.moon.textContent = get_nahla_local_time_string(wrapped);
+    if (DOM_CACHE.nct)  DOM_CACHE.nct.textContent  = get_nahla_coordinated_time_string(wrapped);
 
-    // --- SEASONAL NLT SOLAR ENGINE (Synced to Ground Sunrise & Set Observations) ---
+    // Once-per-second gate for the whole-second HTML readouts
+    const currentWholeSecond = Math.floor(wrapped);
+    if (currentWholeSecond === lastWholeSecond) return;
+    lastWholeSecond = currentWholeSecond;
+
     const solar = getHopeSolarWindowNlt(now.getTime());
-    const SUNRISE_NLT_SECS = solar.sunriseNltSecs;
-    const daylightSpanSecs = solar.daylightSpanSecs;
-    const SUNSET_NLT_SECS  = solar.sunsetNltSecs;
-
-    const isHopeUp = (wrapped >= SUNRISE_NLT_SECS && wrapped < SUNSET_NLT_SECS);
+    const isHopeUp = (wrapped >= solar.sunriseNltSecs && wrapped < solar.sunsetNltSecs);
 
     let timeToEvent = 0;
     let daylightFraction = 0;
-
     if (isHopeUp) {
-        timeToEvent = SUNSET_NLT_SECS - wrapped;
-        daylightFraction = (wrapped - SUNRISE_NLT_SECS) / daylightSpanSecs;
-    } else if (wrapped < SUNRISE_NLT_SECS) {
-        timeToEvent = SUNRISE_NLT_SECS - wrapped;
+        timeToEvent = solar.sunsetNltSecs - wrapped;
+        daylightFraction = (wrapped - solar.sunriseNltSecs) / solar.daylightSpanSecs;
+    } else if (wrapped < solar.sunriseNltSecs) {
+        timeToEvent = solar.sunriseNltSecs - wrapped;
     } else {
-        timeToEvent = (DAY_LENGTH_SECONDS - wrapped) + SUNRISE_NLT_SECS;
-    }
-   
-    let statusText;
-    if (isHopeUp) {
-        statusText = `☀️  DAY on ${MOON_NAME} | Sunset in: <span class="time-highlight">${format_timedelta(timeToEvent)}</span> | <span class="time-highlight">${hoursIntoDay.toFixed(2)}h</span> into solar day`;
-    } else {
-        statusText = `🌙 NIGHT on ${MOON_NAME} | Sunrise in: <span class="time-highlight">${format_timedelta(timeToEvent)}</span> | <span class="time-highlight">${hoursIntoDay.toFixed(2)}h</span> into solar day`;
+        timeToEvent = (DAY_LENGTH_SECONDS - wrapped) + solar.sunriseNltSecs;
     }
 
-    const hopeHtml = get_hope_indicator(isHopeUp, daylightFraction);
-    const bandIndicator = get_galactic_band_indicator(phaseNumber);
-    const bandHtml = bandIndicator;
-    const rebekahHtml = get_rebekah_status(now);
+    const statusText = isHopeUp
+        ? `☀️  DAY on ${MOON_NAME} | Sunset in: <span class="time-highlight">${format_timedelta(timeToEvent)}</span> | <span class="time-highlight">${cycle.hoursIntoDay.toFixed(2)}h</span> into solar day`
+        : `🌙 NIGHT on ${MOON_NAME} | Sunrise in: <span class="time-highlight">${format_timedelta(timeToEvent)}</span> | <span class="time-highlight">${cycle.hoursIntoDay.toFixed(2)}h</span> into solar day`;
 
-    const moonclockString  = get_nahla_local_time_string(wrapped);
-    const nctString        = get_nahla_coordinated_time_string(wrapped);
-    const nextPhaseString  = "Next phase in: " + get_time_to_next_phase(cycle.secondsIntoPhase);
-
-    const statusEl  = document.getElementById("status");
-    const hopeEl    = document.getElementById("hope");
-    const bandEl    = document.getElementById("band");
-    const rebekahEl = document.getElementById("rebekah");
-    const moonEl    = document.getElementById("moonclock");
-    const nctEl     = document.getElementById("moonclock-coordinated");
-    const nextPhaseEl = document.getElementById("next-phase-timer");
-
-    if (statusEl)  statusEl.innerHTML  = statusText;
-    if (hopeEl)    hopeEl.innerHTML    = hopeHtml;
-    if (bandEl)    bandEl.innerHTML    = bandHtml;
-    if (rebekahEl) rebekahEl.innerHTML = rebekahHtml;
-    if (moonEl)    moonEl.textContent  = moonclockString;
-    if (nctEl)     nctEl.textContent   = nctString;
-    if (nextPhaseEl) nextPhaseEl.textContent = nextPhaseString;
+    if (DOM_CACHE.status)    DOM_CACHE.status.innerHTML    = statusText;
+    if (DOM_CACHE.hope)      DOM_CACHE.hope.innerHTML      = get_hope_indicator(isHopeUp, daylightFraction);
+    if (DOM_CACHE.band)      DOM_CACHE.band.innerHTML      = get_galactic_band_indicator(cycle.phaseNumber);
+    if (DOM_CACHE.rebekah)   DOM_CACHE.rebekah.innerHTML   = get_rebekah_status(now);
+    if (DOM_CACHE.nextPhase) DOM_CACHE.nextPhase.textContent = "Next phase in: " + get_time_to_next_phase(cycle.secondsIntoPhase);
 }
 
 function updateTempDot(wrappedSeconds) {
@@ -2615,13 +2601,12 @@ renderGallery();
         handGlow.style.transform = `rotate(${rotation}deg)`;
 
         updateActiveSector(wrapped);
-
-        requestAnimationFrame(updateClock);
     }
 
     buildSectors();
     buildTicks();
     updateClock();
+    setInterval(updateClock, 1000);
 })();
 
 function downloadEphemerisTxt() {
