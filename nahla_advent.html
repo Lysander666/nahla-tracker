@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>Nahla Advent Calendar</title>
 
     <!-- Open Graph / Discord -->
@@ -1570,6 +1573,33 @@ function saveOpenedDoors() {
     }
 }
 
+async function syncAdventData() {
+    if (devMode) return;
+    try {
+        const url = `${window.location.pathname}?_=${Date.now()}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) return;
+        const html = await res.text();
+        const match = html.match(/let\s+ADVENT_DOORS\s*=\s*(\{[\s\S]*?\});/);
+        if (!match) return;
+
+        const freshDoors = JSON.parse(match[1]);
+        if (JSON.stringify(freshDoors) !== JSON.stringify(ADVENT_DOORS)) {
+            ADVENT_DOORS = freshDoors;
+            renderCalendar();
+            if (currentLightboxDay !== null) {
+                openLightboxForDay(currentLightboxDay);
+            }
+        }
+    } catch (e) {
+        // Offline or network hiccup — keep existing data silently
+    }
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) syncAdventData();
+});    
+
 function isDoorTimeUnlocked(day) {
     if (devMode) return true;
     const unlockTimestamp = Date.UTC(TARGET_YEAR, TARGET_MONTH, day, 0, 0, 0);
@@ -1617,6 +1647,20 @@ function updateUtcClock() {
     if (clockEl) {
         clockEl.textContent = `${dayName} ${mon} ${dd} • ${hh}:${mm}:${ss}`;
     }
+
+    // Update live countdown labels on locked doors without full DOM rebuild
+    document.querySelectorAll('[data-countdown-day]').forEach(el => {
+        const day = parseInt(el.getAttribute('data-countdown-day'), 10);
+        const unlockTs = Date.UTC(TARGET_YEAR, TARGET_MONTH, day, 0, 0, 0);
+        const diff = unlockTs - Date.now();
+        if (diff <= 0 && !devMode) {
+            renderCalendar();
+            syncAdventData();
+        } else {
+            el.textContent = formatCountdown(diff);
+        }
+    });
+}
 
     // Update live countdown labels on locked doors without full DOM rebuild
     document.querySelectorAll('[data-countdown-day]').forEach(el => {
