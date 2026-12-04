@@ -1662,19 +1662,6 @@ function updateUtcClock() {
     });
 }
 
-    // Update live countdown labels on locked doors without full DOM rebuild
-    document.querySelectorAll('[data-countdown-day]').forEach(el => {
-        const day = parseInt(el.getAttribute('data-countdown-day'), 10);
-        const unlockTs = Date.UTC(TARGET_YEAR, TARGET_MONTH, day, 0, 0, 0);
-        const diff = unlockTs - Date.now();
-        if (diff <= 0 && !devMode) {
-            renderCalendar();
-        } else {
-            el.textContent = formatCountdown(diff);
-        }
-    });
-}
-
 function renderCalendar() {
     const grid = document.getElementById('advent-grid');
     if (!grid) return;
@@ -2408,7 +2395,9 @@ if (devMode) {
     toggleDevMode(true);
 } else {
     renderCalendar();
+    syncAdventData();
 }
+    
 </script>
 
 </body>
