@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Nahla Crater Calculator">
 <meta property="og:description" content="Crater diameter and waypoint calculator for Project Nahla.">
-<meta property="og:url" content="https://nahla.live/nahla_crater-calculator.html">
+<meta property="og:url" content="https://nahla.live/nahla_crater_calculator.html">
 <meta property="og:image" content="https://nahla.live/nahla_voyage-sm.png">
 <meta property="og:image:alt" content="Project Nahla Expedition Insignia">
 
@@ -287,6 +287,7 @@
     padding: 1px 6px;
     font-size: 0.72rem;
   }
+  .sci-display:focus { outline: none; border-color: var(--accent); }
   .sci-expr {
     min-height: 18px;
     font-size: 0.78rem;
@@ -518,7 +519,7 @@
       <button class="calc-toggle-btn" onclick="toggleSciDrawer()" id="headerCalcBtn">[+] SCI-CALC</button>
     </div>
     <div class="notice-box">
-      <strong>NB:</strong> This calculator is a geodesic distance calculator. It provides a surface distance estimate based on the two furthest opposite crater rim points (or chained segments of up to 5 waypoints).
+      <strong>NB:</strong> This calculator is a geodesic distance calculator. It provides an estimate based on the two furthest opposite crater rim points (or chained segments of up to 5 waypoints).
     </div>
   </header>
 
@@ -605,10 +606,13 @@
     <button class="secondary sci-close-btn" onclick="toggleSciDrawer()">CLOSE [×]</button>
   </div>
 
-  <div class="sci-display">
+  <div class="sci-display" id="sciDisplay" tabindex="0" title="Click here, then press Ctrl/Cmd+V to paste">
     <div class="sci-display-top">
       <span class="sci-mode-badge" id="sciModeBadge">MODE: DEG</span>
-      <button class="secondary" style="padding:2px 7px; font-size:0.7rem;" onclick="sciCopyResult()" id="sciCopyBtn">COPY</button>
+      <span style="display:inline-flex; gap:6px;">
+        <button class="secondary" style="padding:2px 7px; font-size:0.7rem;" onclick="sciPasteFromClipboard()" id="sciPasteBtn" title="Paste a number or expression from the clipboard">PASTE</button>
+        <button class="secondary" style="padding:2px 7px; font-size:0.7rem;" onclick="sciCopyResult()" id="sciCopyBtn">COPY</button>
+      </span>
     </div>
     <div class="sci-expr" id="sciExpr">&nbsp;</div>
     <div class="sci-readout" id="sciReadout">0</div>
@@ -979,6 +983,81 @@ function sciCopyResult() {
   const btn = document.getElementById('sciCopyBtn');
   btn.textContent = 'COPIED';
   setTimeout(() => { btn.textContent = 'COPY'; }, 1200);
+}
+
+/* =========================================================
+   PASTE INTO CALCULATOR DISPLAY
+   ========================================================= */
+/**
+ * Turns pasted text into calculator tokens. Returns null if anything
+ * in the text isn't a number, operator, bracket, π, √, ANS, sin/cos/arcsin.
+ * Commas are dropped (thousands separators); * and x become ×; / becomes ÷.
+ */
+function sciParsePasted(text) {
+  const t = String(text).trim().slice(0, 200);
+  if (!t) return '';
+  const re = /\s+|,|(?:\d+\.?\d*|\.\d+)(?:e[+\-]?\d+)?|arcsin\(|sin\(|cos\(|sqrt\(|√\(|ans|pi|π|[()+\-\u2212\u2013×÷*\/x²]/iy;
+  let i = 0, out = '';
+  while (i < t.length) {
+    re.lastIndex = i;
+    const m = re.exec(t);
+    if (!m) return null;
+    let tok = m[0];
+    i += tok.length;
+    if (/^\s+$/.test(tok) || tok === ',') continue;
+    const low = tok.toLowerCase();
+    if (low === 'ans') tok = 'ANS';
+    else if (low === 'pi') tok = 'π';
+    else if (low === 'sqrt(') tok = '√(';
+    else if (low === '*' || low === 'x') tok = '×';
+    else if (tok === '/') tok = '÷';
+    else if (tok === '\u2212' || tok === '\u2013') tok = '-';
+    else if (/^[a-z]/i.test(tok) && tok !== 'ANS') tok = low;   // sin( cos( arcsin( and exponent numbers like 1e-7
+    out += tok;
+  }
+  return out;
+}
+
+function sciPasteText(text) {
+  const parsed = sciParsePasted(text);
+  const btn = document.getElementById('sciPasteBtn');
+  if (parsed === null) {
+    btn.textContent = 'INVALID';
+    setTimeout(() => { btn.textContent = 'PASTE'; }, 1200);
+    return;
+  }
+  if (parsed === '') return;
+  // Pasted text always starts fresh after a result, so a negative value like -39.5 isn't read as ANS-39.5
+  if (sciJustEvaluated) {
+    sciExpression = '';
+    sciJustEvaluated = false;
+  }
+  sciExpression += parsed;
+  sciUpdateDisplay();
+}
+
+// Ctrl/Cmd+V anywhere while the drawer is open (except inside a text field, which keeps normal paste)
+document.addEventListener('paste', e => {
+  const drawer = document.getElementById('sciDrawer');
+  if (!drawer.classList.contains('open')) return;
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  e.preventDefault();
+  sciPasteText((e.clipboardData || window.clipboardData).getData('text'));
+});
+
+// PASTE button: needed on phones/tablets where there's no Ctrl+V
+function sciPasteFromClipboard() {
+  const btn = document.getElementById('sciPasteBtn');
+  if (!navigator.clipboard || !navigator.clipboard.readText) {
+    btn.textContent = 'USE CTRL+V';
+    setTimeout(() => { btn.textContent = 'PASTE'; }, 1500);
+    return;
+  }
+  navigator.clipboard.readText().then(sciPasteText).catch(() => {
+    btn.textContent = 'BLOCKED';
+    setTimeout(() => { btn.textContent = 'PASTE'; }, 1500);
+  });
 }
 
 /* =========================================================
