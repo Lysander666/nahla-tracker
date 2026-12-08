@@ -214,7 +214,7 @@
     <h1>NAHLA CRATER CALCULATOR (NCC)</h1>
     <div class="sub">CRATER DIAMETER ESTIMATION AND WAYPOINT CHAINING (MAX 5 WAYPOINTS)</div>
     <div class="notice-box">
-      <strong>NB:</strong> This calculator is a geodesic distance calculator. It provides a surface distance estimate based on the two furthest opposite crater rim points you can fly to (or chained segments of up to 5 waypoints).
+      <strong>NB:</strong> This calculator is a geodesic distance calculator. It provides a surface distance estimate based on the two furthest opposite crater rim points (or chained segments of up to 5 waypoints).
     </div>
   </header>
 
@@ -271,8 +271,8 @@
     <ol class="formula-steps">
       <li><code>C = 2πr</code> <span class="sub">- Finds the moon's circumference</span></li>
       <li><code>a = sin²((φ₂ - φ₁) / 2) + cos(φ₁) · cos(φ₂) · sin²((λ₂ - λ₁) / 2)</code> <span class="sub"> - Calculates the spherical chord factor (squared half of the sphere through-line) using the Haversine forumula</span></li>
-      <li><code>Δσ = 2 · arcsin(√a)</code> <span class="sub"> - Find the central angle between the two points</span></li>
-      <li>Multiply <code>Δσ</code> (in radians) by <code>r</code> <span class="sub">(or <code>(Δσ° / 360°) × C</code>)</span></li>
+      <li><code>Δσ = 2 · arcsin(√a)</code> <span class="sub"> - Finds the central angle between the two points</span></li>
+      <li>Multiplies <code>Δσ</code> (in radians) by <code>r</code> <span class="sub">(or <code>(Δσ° / 360°) × C</code>)</span></li>
     </ol>
   </div>
 </div>
