@@ -266,11 +266,28 @@
 
   /* Calculator Display & Keypad */
   .sci-display {
+    position: relative;
     background: #050507;
     border: 1px solid var(--border);
     padding: 10px 12px;
     margin-bottom: 12px;
     text-align: right;
+    cursor: text;
+  }
+  /* Invisible native input so tapping the display on phones pops up the OS keyboard without page zoom */
+  .sci-key-input {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    font-size: 16px;
+    background: transparent;
+    color: transparent;
+    caret-color: transparent;
   }
   .sci-display-top {
     display: flex;
@@ -287,9 +304,14 @@
     padding: 1px 6px;
     font-size: 0.72rem;
   }
-  .sci-display:focus { outline: none; border-color: var(--accent); }
-  /* Blinking amber cursor when the display is focused (click it, or Tab to it) */
-  .sci-display:focus .sci-readout::after {
+  .sci-display:focus,
+  .sci-display:focus-within {
+    outline: none;
+    border-color: var(--accent);
+  }
+  /* Blinking amber cursor when the display or hidden keyboard input is focused */
+  .sci-display:focus .sci-readout::after,
+  .sci-display:focus-within .sci-readout::after {
     content: "";
     display: inline-block;
     width: 2px;
@@ -304,7 +326,8 @@
     50% { opacity: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .sci-display:focus .sci-readout::after { animation: none; }
+    .sci-display:focus .sci-readout::after,
+    .sci-display:focus-within .sci-readout::after { animation: none; }
   }
   .sci-expr {
     min-height: 18px;
@@ -624,12 +647,25 @@
     <button class="secondary sci-close-btn" onclick="toggleSciDrawer()">CLOSE [×]</button>
   </div>
 
-  <div class="sci-display" id="sciDisplay" tabindex="0" title="Click here, then press Ctrl/Cmd+V to paste">
+  <div class="sci-display" id="sciDisplay" title="Tap or click here to type using your keyboard, or press Ctrl/Cmd+V to paste">
+    <input
+      type="text"
+      id="sciKeyInput"
+      class="sci-key-input"
+      inputmode="text"
+      enterkeyhint="done"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+      aria-label="Type numbers or math operators into calculator"
+    >
     <div class="sci-display-top">
       <span class="sci-mode-badge" id="sciModeBadge">MODE: DEG</span>
-      <span style="display:inline-flex; gap:6px;">
-        <button class="secondary" style="padding:2px 7px; font-size:0.7rem;" onclick="sciPasteFromClipboard()" id="sciPasteBtn" title="Paste a number or expression from the clipboard">PASTE</button>
-        <button class="secondary" style="padding:2px 7px; font-size:0.7rem;" onclick="sciCopyResult()" id="sciCopyBtn">COPY</button>
+      <span style="display:inline-flex; gap:5px;">
+        <button class="secondary" style="padding:2px 6px; font-size:0.7rem;" onclick="sciFocusKeyboard(event)" id="sciKbdBtn" title="Focus display to type with phone or desktop keyboard">KEYBD</button>
+        <button class="secondary" style="padding:2px 6px; font-size:0.7rem;" onclick="sciPasteFromClipboard(event)" id="sciPasteBtn" title="Paste a number or expression from the clipboard">PASTE</button>
+        <button class="secondary" style="padding:2px 6px; font-size:0.7rem;" onclick="sciCopyResult(event)" id="sciCopyBtn">COPY</button>
       </span>
     </div>
     <div class="sci-expr" id="sciExpr">&nbsp;</div>
@@ -674,7 +710,7 @@
   </div>
 
   <div class="sci-hint">
-    <strong>TIP:</strong> Starts in <code>DEG</code> mode to match the 4-step guide. Press <code>RAD</code> to toggle radian mode, <code>x²</code> to square a result (for <code>sin²</code>), and <code>ANS</code> to reuse your last answer.
+    <strong>TIP:</strong> Tap the display (or <code>KEYBD</code>) to type numbers with your phone or desktop keyboard. Press <code>RAD</code> to toggle radian mode, <code>x²</code> to square (for <code>sin²</code>), and <code>ANS</code> to reuse your last answer.
   </div>
 
   <!-- Local Browser Scratchpad / Notes -->
@@ -988,7 +1024,8 @@ function sciEvaluate() {
   }
 }
 
-function sciCopyResult() {
+function sciCopyResult(e) {
+  if (e) e.stopPropagation();
   const text = document.getElementById('sciReadout').textContent;
   if (!text || text === 'MATH ERROR') return;
   const temp = document.createElement('textarea');
@@ -1004,8 +1041,116 @@ function sciCopyResult() {
 }
 
 /* =========================================================
-   PASTE INTO CALCULATOR DISPLAY
+   KEYBOARD INPUT & PASTE INTO CALCULATOR DISPLAY (PHONE & DESKTOP)
    ========================================================= */
+/**
+ * Focuses the hidden native text input inside the display so both
+ * desktop physical keyboards and mobile virtual keyboards can type directly.
+ */
+function sciFocusKeyboard(e) {
+  if (e) e.stopPropagation();
+  const keyInput = document.getElementById('sciKeyInput');
+  if (keyInput) {
+    keyInput.focus({ preventScroll: true });
+  }
+}
+
+/**
+ * Processes single keystrokes or multi-character mobile swipe/typed chunks
+ * into calculator tokens.
+ */
+function sciHandleTypedText(raw) {
+  if (!raw) return;
+
+  // Multi-character input (e.g., mobile swipe-type word like "sin(" or pasted chunk)
+  if (raw.length > 1) {
+    const parsed = sciParsePasted(raw);
+    if (parsed) {
+      sciInsert(parsed);
+      return;
+    }
+  }
+
+  for (const ch of raw) {
+    if ((ch >= '0' && ch <= '9') || ch === '.' || ch === '(' || ch === ')' || ch === '+' || ch === '-') {
+      sciInsert(ch);
+    } else if (ch === '−' || ch === '–') {
+      sciInsert('-');
+    } else if (ch === '*' || ch === 'x' || ch === 'X' || ch === '×') {
+      sciInsert('×');
+    } else if (ch === '/' || ch === '÷') {
+      sciInsert('÷');
+    } else if (ch === '=') {
+      sciEvaluate();
+    } else if (ch === '^' || ch === '²') {
+      sciSquare();
+    } else if (ch === 'p' || ch === 'P' || ch === 'π') {
+      sciInsert('π');
+    } else if (ch === 's' || ch === 'S') {
+      sciInsert('sin(');
+    } else if (ch === 'c' || ch === 'C') {
+      sciInsert('cos(');
+    } else if (ch === 'a' || ch === 'A') {
+      sciInsert('arcsin(');
+    } else if (ch === 'r' || ch === 'R' || ch === '√') {
+      sciInsert('√(');
+    }
+  }
+}
+
+// Tapping or clicking anywhere in the display focuses the hidden input (opens phone keyboard)
+document.getElementById('sciDisplay').addEventListener('click', e => {
+  if (e.target && e.target.tagName === 'BUTTON') return;
+  sciFocusKeyboard();
+});
+
+// Capture input from both iOS/Android virtual keyboards and desktop typing
+const sciKeyInputEl = document.getElementById('sciKeyInput');
+sciKeyInputEl.addEventListener('input', e => {
+  const val = e.target.value;
+  e.target.value = '';
+  sciHandleTypedText(val);
+});
+
+sciKeyInputEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === '=' || e.keyCode === 13) {
+    e.preventDefault();
+    sciEvaluate();
+  } else if (e.key === 'Backspace' || e.keyCode === 8) {
+    e.preventDefault();
+    sciBackspace();
+  } else if (e.key === 'Delete' || e.keyCode === 46) {
+    e.preventDefault();
+    sciClear();
+  }
+});
+
+// Desktop fallback: typing numbers/operators while the drawer is open works even before clicking the display
+document.addEventListener('keydown', e => {
+  const drawer = document.getElementById('sciDrawer');
+  if (!drawer.classList.contains('open')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+  const target = e.target;
+  if (target === sciKeyInputEl) return;
+  const tag = (target && target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) return;
+
+  if (e.key === 'Enter' || e.key === '=') {
+    e.preventDefault();
+    sciEvaluate();
+  } else if (e.key === 'Backspace') {
+    e.preventDefault();
+    sciBackspace();
+  } else if (e.key === 'Delete') {
+    e.preventDefault();
+    sciClear();
+  } else if (e.key.length === 1 && /[0-9.+\-*/xX()^pPsScCaArRπ√²]/.test(e.key)) {
+    e.preventDefault();
+    sciHandleTypedText(e.key);
+  }
+});
+
 /**
  * Turns pasted text into calculator tokens. Returns null if anything
  * in the text isn't a number, operator, bracket, π, √, ANS, sin/cos/arcsin.
@@ -1056,7 +1201,10 @@ function sciPasteText(text) {
 
 // Clicking a keypad button shouldn't steal focus from the display, so the cursor keeps blinking
 document.querySelector('.sci-grid').addEventListener('mousedown', e => {
-  if (document.activeElement === document.getElementById('sciDisplay')) e.preventDefault();
+  const active = document.activeElement;
+  if (active === document.getElementById('sciDisplay') || active === sciKeyInputEl) {
+    e.preventDefault();
+  }
 });
 
 // Ctrl/Cmd+V anywhere while the drawer is open (except inside a text field, which keeps normal paste)
@@ -1070,7 +1218,8 @@ document.addEventListener('paste', e => {
 });
 
 // PASTE button: needed on phones/tablets where there's no Ctrl+V
-function sciPasteFromClipboard() {
+function sciPasteFromClipboard(e) {
+  if (e) e.stopPropagation();
   const btn = document.getElementById('sciPasteBtn');
   if (!navigator.clipboard || !navigator.clipboard.readText) {
     btn.textContent = 'USE CTRL+V';
