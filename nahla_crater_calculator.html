@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Nahla Crater Calculator">
 <meta property="og:description" content="Crater diameter and waypoint calculator for Project Nahla.">
-<meta property="og:url" content="https://nahla.live/nahla_crater_calculator.html">
+<meta property="og:url" content="https://nahla.live/nahla_crater-calculator.html">
 <meta property="og:image" content="https://nahla.live/nahla_voyage-sm.png">
 <meta property="og:image:alt" content="Project Nahla Expedition Insignia">
 
@@ -56,12 +56,18 @@
   }
   body {
     margin: 0;
-    padding: 20px;
+    padding: 0;
     background: var(--bg);
     color: var(--text);
     font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
     font-size: 14px;
     line-height: 1.5;
+    overflow-x: hidden;
+  }
+  .main-stage {
+    padding: 20px;
+    min-height: 100vh;
+    transition: padding-right 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .wrap { max-width: 780px; margin: 0 auto; }
   header {
@@ -200,8 +206,216 @@
     margin-top: 14px;
   }
   code { color: var(--accent); }
-  @media (max-width: 640px) {
-    body { padding: 14px 12px; }
+
+  /* Header Flex & Calculator Toggle Button */
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .calc-toggle-btn {
+    white-space: nowrap;
+    font-size: 0.8rem;
+    padding: 6px 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* Sliding Scientific Calculator Drawer */
+  .sci-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 340px;
+    max-width: 100vw;
+    height: 100vh;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    z-index: 1000;
+    transform: translateX(100%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    overflow-y: auto;
+  }
+  .sci-drawer.open {
+    transform: translateX(0);
+    border-left-color: var(--accent);
+  }
+  .sci-drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  .sci-drawer-title {
+    color: var(--accent);
+    font-weight: bold;
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+  }
+  .sci-close-btn {
+    padding: 4px 10px;
+    font-size: 0.8rem;
+  }
+
+  /* Edge Tab for Quick Re-open on Desktop */
+  .sci-edge-tab {
+    position: fixed;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    border-right: none;
+    color: var(--accent);
+    padding: 12px 7px;
+    font-size: 0.76rem;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    z-index: 990;
+  }
+  .sci-edge-tab:hover {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  body.drawer-open .sci-edge-tab {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Calculator Display & Keypad */
+  .sci-display {
+    background: #050507;
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    text-align: right;
+  }
+  .sci-display-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .sci-mode-badge {
+    color: var(--accent);
+    font-weight: bold;
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    font-size: 0.72rem;
+  }
+  .sci-expr {
+    min-height: 18px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .sci-readout {
+    font-size: 1.35rem;
+    font-weight: bold;
+    color: var(--text);
+    overflow-x: auto;
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+  .sci-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+  }
+  .sci-grid button {
+    padding: 11px 4px;
+    font-size: 0.85rem;
+    text-align: center;
+    background: #08080a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    letter-spacing: 0.02em;
+  }
+  .sci-grid button:hover {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+  .sci-grid button.sci-fn {
+    color: var(--accent);
+    background: rgba(212, 163, 89, 0.07);
+  }
+  .sci-grid button.sci-rad-active {
+    background: var(--accent);
+    color: #08080a;
+    border-color: var(--accent);
+    font-weight: bold;
+  }
+  .sci-grid button.sci-op {
+    color: var(--accent);
+    border-color: #3a352c;
+  }
+  .sci-grid button.sci-eq {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: bold;
+  }
+  .sci-grid button.sci-eq:hover {
+    background: var(--accent);
+    color: #08080a;
+  }
+  .sci-hint {
+    margin-top: 12px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    border-top: 1px dashed var(--border);
+    padding-top: 10px;
+    line-height: 1.45;
+  }
+
+  /* Smoothly resize & shift main workspace on desktop/tablet when side panel opens */
+  @media (min-width: 769px) {
+    body.drawer-open .main-stage {
+      padding-right: 360px;
+    }
+  }
+  @media (max-width: 768px) {
+    .main-stage { padding: 14px 12px; }
+    .header-top {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .calc-toggle-btn {
+      justify-content: center;
+    }
+    .sci-edge-tab {
+      display: none;
+    }
+    .sci-drawer {
+      width: 100vw;
+      height: auto;
+      max-height: 78vh;
+      top: auto;
+      bottom: 0;
+      border-left: none;
+      border-top: 2px solid var(--accent);
+      transform: translateY(100%);
+    }
+    .sci-drawer.open {
+      transform: translateY(0);
+    }
+    .sci-grid button {
+      padding: 12px 4px;
+      font-size: 0.9rem;
+    }
     .panel { padding: 14px; }
     .row {
       gap: 8px;
@@ -236,12 +450,18 @@
 </style>
 </head>
 <body>
+<div class="main-stage">
 <div class="wrap">
   <header>
-    <h1>NAHLA CRATER CALCULATOR (NCC)</h1>
-    <div class="sub">CRATER DIAMETER ESTIMATION AND WAYPOINT CHAINING (MAX 5 WAYPOINTS)</div>
+    <div class="header-top">
+      <div>
+        <h1>NAHLA CRATER CALCULATOR (NCC)</h1>
+        <div class="sub">CRATER DIAMETER ESTIMATION AND WAYPOINT CHAINING (MAX 5 WAYPOINTS)</div>
+      </div>
+      <button class="calc-toggle-btn" onclick="toggleSciDrawer()" id="headerCalcBtn">[+] SCI-CALC</button>
+    </div>
     <div class="notice-box">
-      <strong>NB:</strong> This calculator is a geodesic distance calculator. It provides an estimate based on the two furthest opposite crater rim points (or chained segments of up to 5 waypoints).
+      <strong>NB:</strong> This calculator is a geodesic distance calculator. It provides a surface distance estimate based on the two furthest opposite crater rim points (or chained segments of up to 5 waypoints).
     </div>
   </header>
 
@@ -319,6 +539,68 @@
     </div>
   </div>
 </div>
+</div>
+
+<!-- Desktop Right-Edge Quick Tab -->
+<button class="sci-edge-tab" onclick="toggleSciDrawer()" aria-label="Toggle Scientific Calculator">SCI-CALC</button>
+
+<!-- Sliding Scientific Calculator Drawer -->
+<aside class="sci-drawer" id="sciDrawer" aria-label="Manual Scientific Calculator" inert>
+  <div class="sci-drawer-header">
+    <span class="sci-drawer-title">MANUAL SCI-CALC</span>
+    <button class="secondary sci-close-btn" onclick="toggleSciDrawer()">CLOSE [×]</button>
+  </div>
+
+  <div class="sci-display">
+    <div class="sci-display-top">
+      <span class="sci-mode-badge" id="sciModeBadge">MODE: DEG</span>
+      <button class="secondary" style="padding:2px 7px; font-size:0.7rem;" onclick="sciCopyResult()" id="sciCopyBtn">COPY</button>
+    </div>
+    <div class="sci-expr" id="sciExpr">&nbsp;</div>
+    <div class="sci-readout" id="sciReadout">0</div>
+  </div>
+
+  <div class="sci-grid">
+    <button class="sci-fn" id="sciRadBtn" onclick="sciToggleAngleMode()" title="Toggle Degrees / Radians mode">RAD</button>
+    <button class="sci-fn" onclick="sciInsert('π')">π</button>
+    <button class="sci-fn" onclick="sciSquare()">x²</button>
+    <button class="sci-fn" onclick="sciInsert('√(')">√</button>
+
+    <button class="sci-fn" onclick="sciInsert('sin(')">SIN</button>
+    <button class="sci-fn" onclick="sciInsert('cos(')">COS</button>
+    <button class="sci-fn" onclick="sciInsert('arcsin(')">ARCSIN</button>
+    <button class="sci-op" onclick="sciBackspace()">⌫</button>
+
+    <button class="sci-op" onclick="sciInsert('(')">(</button>
+    <button class="sci-op" onclick="sciInsert(')')">)</button>
+    <button class="sci-op" onclick="sciClear()">C</button>
+    <button class="sci-op" onclick="sciInsert('÷')">÷</button>
+
+    <button onclick="sciInsert('7')">7</button>
+    <button onclick="sciInsert('8')">8</button>
+    <button onclick="sciInsert('9')">9</button>
+    <button class="sci-op" onclick="sciInsert('×')">×</button>
+
+    <button onclick="sciInsert('4')">4</button>
+    <button onclick="sciInsert('5')">5</button>
+    <button onclick="sciInsert('6')">6</button>
+    <button class="sci-op" onclick="sciInsert('-')">−</button>
+
+    <button onclick="sciInsert('1')">1</button>
+    <button onclick="sciInsert('2')">2</button>
+    <button onclick="sciInsert('3')">3</button>
+    <button class="sci-op" onclick="sciInsert('+')">+</button>
+
+    <button onclick="sciInsert('0')">0</button>
+    <button onclick="sciInsert('.')">.</button>
+    <button class="sci-fn" onclick="sciInsert('ANS')" title="Insert last calculated answer">ANS</button>
+    <button class="sci-eq" onclick="sciEvaluate()">=</button>
+  </div>
+
+  <div class="sci-hint">
+    <strong>TIP:</strong> Starts in <code>DEG</code> mode to match the 4-step guide. Press <code>RAD</code> to toggle radian mode, <code>x²</code> to square a result (for <code>sin²</code>), and <code>ANS</code> to reuse your last answer.
+  </div>
+</aside>
 
 <script>
 // Helper conversion functions
@@ -353,12 +635,12 @@ function calculate() {
       }
       if (lat < -90 || lat > 90) {
         out.style.display = 'block';
-        out.innerHTML = `<span style="color:#e06c75;">ERROR: Waypoint ${i} latitude (φ) must be between -90 and 90.</span>`;
+        out.innerHTML = `<span style="color:#e06c75;">ERROR: Waypoint ${i} latitude (φ) must be between -90° and 90°.</span>`;
         return;
       }
-      if (lon < -180 || lon > 180) {
+      if (lon < -180 || lon > 360) {
         out.style.display = 'block';
-        out.innerHTML = `<span style="color:#e06c75;">ERROR: Waypoint ${i} longitude (λ) must be between -180 and 180.</span>`;
+        out.innerHTML = `<span style="color:#e06c75;">ERROR: Waypoint ${i} longitude (λ) must be between -180° and 360°.</span>`;
         return;
       }
       pts.push({ id: i, lat, lon });
@@ -453,12 +735,181 @@ function clearAll() {
   document.getElementById('output').style.display = 'none';
 }
 
-// Press Enter in any input to compute
-document.querySelectorAll('input').forEach(el => {
+// Press Enter in main waypoint/radius inputs to compute
+document.querySelectorAll('#radius, #waypoints input').forEach(el => {
   el.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); calculate(); }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      calculate();
+    }
   });
 });
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('sciDrawer').classList.contains('open')) toggleSciDrawer();
+});
+
+/* =========================================================
+   SLIDING SCIENTIFIC CALCULATOR LOGIC
+   ========================================================= */
+let sciAngleMode = 'DEG'; // 'DEG' or 'RAD'
+let sciExpression = '';
+let sciLastAns = 0;
+let sciJustEvaluated = false;
+
+function toggleSciDrawer() {
+  const drawer = document.getElementById('sciDrawer');
+  const isOpen = drawer.classList.toggle('open');
+  document.body.classList.toggle('drawer-open', isOpen);
+  drawer.inert = !isOpen;
+  document.getElementById('headerCalcBtn').textContent = isOpen ? '[×] HIDE CALC' : '[+] SCI-CALC';
+}
+
+function sciToggleAngleMode() {
+  sciAngleMode = sciAngleMode === 'DEG' ? 'RAD' : 'DEG';
+  const badge = document.getElementById('sciModeBadge');
+  const radBtn = document.getElementById('sciRadBtn');
+  badge.textContent = `MODE: ${sciAngleMode}`;
+  if (sciAngleMode === 'RAD') {
+    radBtn.classList.add('sci-rad-active');
+  } else {
+    radBtn.classList.remove('sci-rad-active');
+  }
+}
+
+function sciUpdateDisplay(readoutOverride = null) {
+  document.getElementById('sciExpr').textContent = sciExpression || '\u00A0';
+  if (readoutOverride !== null) {
+    document.getElementById('sciReadout').textContent = readoutOverride;
+  } else {
+    document.getElementById('sciReadout').textContent = sciExpression || '0';
+  }
+}
+
+function sciInsert(token) {
+  const isOperator = ['+', '-', '×', '÷'].includes(token);
+  if (sciJustEvaluated) {
+    if (isOperator) {
+      sciExpression = 'ANS' + token;
+    } else {
+      sciExpression = token;
+    }
+    sciJustEvaluated = false;
+  } else {
+    sciExpression += token;
+  }
+  sciUpdateDisplay();
+}
+
+function sciSquare() {
+  if (!sciExpression && !sciJustEvaluated) return;
+  if (sciJustEvaluated) {
+    sciExpression = '(ANS)²';
+    sciJustEvaluated = false;
+  } else {
+    sciExpression = `(${sciExpression})²`;
+  }
+  sciUpdateDisplay();
+}
+
+function sciBackspace() {
+  if (sciJustEvaluated) {
+    sciJustEvaluated = false;
+    sciUpdateDisplay();
+    return;
+  }
+  // Remove multi-character tokens cleanly
+  const multiTokens = ['arcsin(', 'sin(', 'cos(', 'ANS', '√(', ')²'];
+  for (const t of multiTokens) {
+    if (sciExpression.endsWith(t)) {
+      sciExpression = sciExpression.slice(0, -t.length);
+      sciUpdateDisplay();
+      return;
+    }
+  }
+  sciExpression = sciExpression.slice(0, -1);
+  sciUpdateDisplay();
+}
+
+function sciClear() {
+  sciExpression = '';
+  sciJustEvaluated = false;
+  sciUpdateDisplay('0');
+}
+
+function sciEvaluate() {
+  if (!sciExpression.trim()) return;
+
+  try {
+    // Auto-close any unclosed parentheses for convenience
+    const openParens = (sciExpression.match(/\(/g) || []).length;
+    const closeParens = (sciExpression.match(/\)/g) || []).length;
+    let balancedExpr = sciExpression + ')'.repeat(Math.max(0, openParens - closeParens));
+
+    // Angle-aware trig helpers
+    const calcSin = x => Math.sin(sciAngleMode === 'DEG' ? toRad(x) : x);
+    const calcCos = x => Math.cos(sciAngleMode === 'DEG' ? toRad(x) : x);
+    const calcAsin = x => {
+      if (x < -1 || x > 1) throw new Error('Domain error');
+      const res = Math.asin(x);
+      return sciAngleMode === 'DEG' ? toDeg(res) : res;
+    };
+
+    // Translate display tokens into safe JS math expressions
+    let jsExpr = balancedExpr
+      .replace(/×/g, '*')
+      .replace(/÷/g, '/')
+      .replace(/−/g, '-')
+      .replace(/π/g, `(${Math.PI})`)
+      .replace(/ANS/g, `(${sciLastAns})`)
+      .replace(/\)²/g, ')**2')
+      .replace(/√\(/g, 'Math.sqrt(')
+      .replace(/(arcsin|sin|cos)\(/g, (m, f) => ({ arcsin: 'calcAsin(', sin: 'calcSin(', cos: 'calcCos(' })[f]);
+
+    // Handle implicit multiplication (e.g., 2π, 2sin(, )( )
+    jsExpr = jsExpr
+      .replace(/(\d|\))\s*\(/g, '$1*(')
+      .replace(/(\d|\))\s*(calcSin|calcCos|calcAsin|Math\.sqrt)/g, '$1*$2')
+      .replace(/\)\s*(\d)/g, ')*$1');
+
+    // Strict character whitelist before evaluation
+    if (/[^0-9+\-*/().eE\s_a-zA-Z]/.test(jsExpr)) {
+      throw new Error('Invalid syntax');
+    }
+
+    const fn = new Function('calcSin', 'calcCos', 'calcAsin', `return (${jsExpr});`);
+    const result = fn(calcSin, calcCos, calcAsin);
+
+    if (typeof result !== 'number' || !isFinite(result)) {
+      throw new Error('Math error');
+    }
+
+    // Round tiny floating-point noise (e.g. sin(180°) -> 0)
+    const cleanResult = Math.abs(result) < 1e-12 ? 0 : Number(result.toPrecision(10));
+    sciLastAns = cleanResult;
+    sciExpression = balancedExpr;
+    sciJustEvaluated = true;
+    sciUpdateDisplay(String(cleanResult));
+  } catch (err) {
+    sciJustEvaluated = true;
+    sciUpdateDisplay('MATH ERROR');
+  }
+}
+
+function sciCopyResult() {
+  const text = document.getElementById('sciReadout').textContent;
+  if (!text || text === 'MATH ERROR') return;
+  const temp = document.createElement('textarea');
+  temp.value = text;
+  document.body.appendChild(temp);
+  temp.select();
+  document.execCommand('copy');
+  document.body.removeChild(temp);
+
+  const btn = document.getElementById('sciCopyBtn');
+  btn.textContent = 'COPIED';
+  setTimeout(() => { btn.textContent = 'COPY'; }, 1200);
+}
 </script>
 </body>
 </html>
