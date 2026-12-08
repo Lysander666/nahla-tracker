@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Nahla Crater Calculator">
 <meta property="og:description" content="Crater diameter and waypoint calculator for Project Nahla.">
-<meta property="og:url" content="https://nahla.live/nahla_crater-calculator.html">
+<meta property="og:url" content="https://nahla.live/nahla_crater_calculator.html">
 <meta property="og:image" content="https://nahla.live/nahla_voyage-sm.png">
 <meta property="og:image:alt" content="Project Nahla Expedition Insignia">
 
@@ -394,8 +394,15 @@
     font-size: 0.8rem;
     line-height: 1.45;
     padding: 8px 10px;
-    resize: vertical;
+    resize: none;
   }
+  .sci-notes-count {
+    text-align: right;
+    font-size: 0.68rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .sci-notes-count.at-limit { color: var(--accent); }
   .sci-notes-area:focus {
     outline: none;
     border-color: var(--accent);
@@ -489,7 +496,7 @@
       <button class="calc-toggle-btn" onclick="toggleSciDrawer()" id="headerCalcBtn">[+] SCI-CALC</button>
     </div>
     <div class="notice-box">
-      <strong>NB:</strong> This calculator is a geodesic distance calculator. It provides an estimate based on the two furthest opposite crater rim points (or chained segments of up to 5 waypoints).
+      <strong>NB:</strong> This calculator is a geodesic distance calculator. It provides a surface distance estimate based on the two furthest opposite crater rim points (or chained segments of up to 5 waypoints).
     </div>
   </header>
 
@@ -635,7 +642,8 @@
         <button class="secondary" style="padding:2px 7px; font-size:0.7rem;" onclick="sciClearNotes()">CLEAR</button>
       </div>
     </div>
-    <textarea class="sci-notes-area" id="sciNotes" placeholder="Paste coordinates, Part A / Part B values, or expedition notes here (auto-saved locally)..."></textarea>
+    <textarea class="sci-notes-area" id="sciNotes" maxlength="1000" placeholder="Paste coordinates, Part A / Part B values, or expedition notes here (auto-saved locally)..."></textarea>
+    <div class="sci-notes-count" id="sciNotesCount">0 / 1000</div>
   </div>
 </aside>
 
@@ -955,6 +963,14 @@ function sciCopyResult() {
    LOCAL STORAGE SCRATCHPAD LOGIC
    ========================================================= */
 const SCI_NOTES_KEY = 'nahla_crater_calc_notes_v1';
+const SCI_NOTES_MAX = 1000;
+
+function sciUpdateNotesCount() {
+  const len = document.getElementById('sciNotes').value.length;
+  const el = document.getElementById('sciNotesCount');
+  el.textContent = `${len} / ${SCI_NOTES_MAX}`;
+  el.classList.toggle('at-limit', len >= SCI_NOTES_MAX);
+}
 
 /**
  * Loads saved scratchpad text from localStorage on page load.
@@ -965,14 +981,17 @@ function sciInitNotes() {
   try {
     const saved = localStorage.getItem(SCI_NOTES_KEY);
     if (saved !== null) {
-      area.value = saved;
+      area.value = saved.slice(0, SCI_NOTES_MAX);
     }
   } catch (err) {
     status.textContent = 'LOCAL STORAGE UNAVAILABLE';
   }
 
+  sciUpdateNotesCount();
+
   let saveTimer = null;
   area.addEventListener('input', () => {
+    sciUpdateNotesCount();
     status.textContent = 'SAVING...';
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
@@ -993,6 +1012,7 @@ function sciClearNotes() {
   const area = document.getElementById('sciNotes');
   const status = document.getElementById('sciNotesStatus');
   area.value = '';
+  sciUpdateNotesCount();
   try {
     localStorage.setItem(SCI_NOTES_KEY, '');
     status.textContent = 'CLEARED';
