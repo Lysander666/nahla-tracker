@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/png" sizes="16x16" href="faviconmain16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon32@2x.png">
-<title>NAHLA CRATER CALCULATOR</title>
+<title>Nahla Crater Calculator</title>
 <!-- Open Graph (Discord, Facebook, Mastodon, Slack) -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="Nahla Crater Calculator">
-<meta property="og:description" content="Spherical Haversine surface distance and crater diameter calculator for Project Nahla (Hypi Bra EV-P d5-78 6 a).">
-<meta property="og:url" content="https://nahla.live/crater-calculator.html">
+<meta property="og:description" content=Crater diameter and waypoint calculator for Project Nahla.">
+<meta property="og:url" content="https://nahla.live/nahla_crater-calculator.html">
 <meta property="og:image" content="https://nahla.live/nahla_voyage-sm.png">
 <meta property="og:image:alt" content="Project Nahla Expedition Insignia">
 
 <!-- Twitter / X Cards -->
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Nahla Crater Calculator">
-<meta name="twitter:description" content="Spherical Haversine surface distance and crater diameter calculator for Project Nahla (Hypi Bra EV-P d5-78 6 a).">
+<meta name="twitter:description" content="Crater diameter and waypoint calculator for Project Nahla">
 <meta name="twitter:image" content="https://nahla.live/nahla_voyage-sm.png">
 
 <!-- Discord Embedded Border Theme Color -->
@@ -179,7 +179,7 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>NAHLA CRATER CALCULATOR</h1>
+    <h1>NAHLA CRATER CALCULATOR (NCC)</h1>
     <div class="sub">CRATER DIAMETER DETERMINATION AND WAYPOINT CHAINING (MAX 5 WAYPOINTS)</div>
   </header>
 
@@ -319,10 +319,10 @@ function calculate() {
     </div>
     ${stepsHtml}
     <div class="formula-note">
-      <strong>METHODOLOGY — SPHERICAL HAVERSINE FORMULA:</strong><br>
+      <strong>METHODOLOGY - SPHERICAL HAVERSINE FORMULA:</strong><br>
       Finds the shortest path across a curved sphere (radius <code>r</code>) instead of a flat map.
       For each leg, <code>a = sin²(Δφ/2) + cos(φ₁)·cos(φ₂)·sin²(Δλ/2)</code> adjusts for how east-west lines converge near the poles,
-      <code>Δσ = 2·arcsin(√a)</code> measures the angle between the two points from the planet's centre, and <code>d = (Δσ° / 360°) × 2πr</code> turns that slice of the full circle into kilometres.
+      <code>Δσ = 2·arcsin(√a)</code> measures the angle between the two points from the planet's centre, and <code>d = (Δσ° / 360°) × 2πr</code> turns that section of the full circle into kilometres.
     </div>
   `;
 }
