@@ -264,33 +264,6 @@
     font-size: 0.8rem;
   }
 
-  /* Edge Tab for Quick Re-open on Desktop */
-  .sci-edge-tab {
-    position: fixed;
-    right: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    writing-mode: vertical-rl;
-    text-orientation: mixed;
-    background: var(--panel);
-    border: 1px solid var(--accent);
-    border-right: none;
-    color: var(--accent);
-    padding: 12px 7px;
-    font-size: 0.76rem;
-    letter-spacing: 0.1em;
-    cursor: pointer;
-    z-index: 990;
-  }
-  .sci-edge-tab:hover {
-    background: var(--accent);
-    color: var(--bg);
-  }
-  body.drawer-open .sci-edge-tab {
-    opacity: 0;
-    pointer-events: none;
-  }
-
   /* Calculator Display & Keypad */
   .sci-display {
     background: #050507;
@@ -395,9 +368,6 @@
     }
     .calc-toggle-btn {
       justify-content: center;
-    }
-    .sci-edge-tab {
-      display: none;
     }
     .sci-drawer {
       width: 100vw;
@@ -541,11 +511,8 @@
 </div>
 </div>
 
-<!-- Desktop Right-Edge Quick Tab -->
-<button class="sci-edge-tab" onclick="toggleSciDrawer()" aria-label="Toggle Scientific Calculator">SCI-CALC</button>
-
 <!-- Sliding Scientific Calculator Drawer -->
-<aside class="sci-drawer" id="sciDrawer" aria-label="Manual Scientific Calculator" inert>
+<aside class="sci-drawer" id="sciDrawer" aria-label="Manual Scientific Calculator">
   <div class="sci-drawer-header">
     <span class="sci-drawer-title">MANUAL SCI-CALC</span>
     <button class="secondary sci-close-btn" onclick="toggleSciDrawer()">CLOSE [×]</button>
@@ -745,10 +712,6 @@ document.querySelectorAll('#radius, #waypoints input').forEach(el => {
   });
 });
 
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && document.getElementById('sciDrawer').classList.contains('open')) toggleSciDrawer();
-});
-
 /* =========================================================
    SLIDING SCIENTIFIC CALCULATOR LOGIC
    ========================================================= */
@@ -761,7 +724,6 @@ function toggleSciDrawer() {
   const drawer = document.getElementById('sciDrawer');
   const isOpen = drawer.classList.toggle('open');
   document.body.classList.toggle('drawer-open', isOpen);
-  drawer.inert = !isOpen;
   document.getElementById('headerCalcBtn').textContent = isOpen ? '[×] HIDE CALC' : '[+] SCI-CALC';
 }
 
@@ -864,13 +826,14 @@ function sciEvaluate() {
       .replace(/ANS/g, `(${sciLastAns})`)
       .replace(/\)²/g, ')**2')
       .replace(/√\(/g, 'Math.sqrt(')
-      .replace(/(arcsin|sin|cos)\(/g, (m, f) => ({ arcsin: 'calcAsin(', sin: 'calcSin(', cos: 'calcCos(' })[f]);
+      .replace(/arcsin\(/g, 'calcAsin(')
+      .replace(/(?<!arc)sin\(/g, 'calcSin(')
+      .replace(/cos\(/g, 'calcCos(');
 
     // Handle implicit multiplication (e.g., 2π, 2sin(, )( )
     jsExpr = jsExpr
       .replace(/(\d|\))\s*\(/g, '$1*(')
-      .replace(/(\d|\))\s*(calcSin|calcCos|calcAsin|Math\.sqrt)/g, '$1*$2')
-      .replace(/\)\s*(\d)/g, ')*$1');
+      .replace(/(\d)\s*(calcSin|calcCos|calcAsin|Math\.sqrt)/g, '$1*$2');
 
     // Strict character whitelist before evaluation
     if (/[^0-9+\-*/().eE\s_a-zA-Z]/.test(jsExpr)) {
