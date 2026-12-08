@@ -353,6 +353,57 @@
     padding-top: 10px;
     line-height: 1.45;
   }
+  .sci-notes-wrap {
+    margin-top: 12px;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 130px;
+  }
+  .sci-notes-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .sci-notes-title {
+    color: var(--accent);
+    font-weight: bold;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+  }
+  .sci-notes-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sci-notes-status {
+    font-size: 0.68rem;
+    color: var(--muted);
+  }
+  .sci-notes-area {
+    width: 100%;
+    flex: 1;
+    min-height: 95px;
+    background: #050507;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    padding: 8px 10px;
+    resize: vertical;
+  }
+  .sci-notes-area:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .sci-notes-area::placeholder {
+    color: var(--muted);
+    opacity: 0.65;
+  }
 
   /* Smoothly resize & shift main workspace on desktop/tablet when side panel opens */
   @media (min-width: 769px) {
@@ -372,7 +423,7 @@
     .sci-drawer {
       width: 100vw;
       height: auto;
-      max-height: 78vh;
+      max-height: 82vh;
       top: auto;
       bottom: 0;
       border-left: none;
@@ -381,6 +432,13 @@
     }
     .sci-drawer.open {
       transform: translateY(0);
+    }
+    .sci-notes-wrap {
+      min-height: 100px;
+    }
+    .sci-notes-area {
+      min-height: 75px;
+      font-size: 16px;
     }
     .sci-grid button {
       padding: 12px 4px;
@@ -431,7 +489,7 @@
       <button class="calc-toggle-btn" onclick="toggleSciDrawer()" id="headerCalcBtn">[+] SCI-CALC</button>
     </div>
     <div class="notice-box">
-      <strong>NB:</strong> This calculator is a geodesic distance calculator. It provides a surface distance estimate based on the two furthest opposite crater rim points (or chained segments of up to 5 waypoints). This page includes a mini scientific calculator so that you can check workings manually.
+      <strong>NB:</strong> This calculator is a geodesic distance calculator. It provides an estimate based on the two furthest opposite crater rim points (or chained segments of up to 5 waypoints).
     </div>
   </header>
 
@@ -512,7 +570,7 @@
 </div>
 
 <!-- Sliding Scientific Calculator Drawer -->
-<aside class="sci-drawer" id="sciDrawer" aria-label="Manual Scientific Calculator">
+<aside class="sci-drawer" id="sciDrawer" aria-label="Manual Scientific Calculator" inert>
   <div class="sci-drawer-header">
     <span class="sci-drawer-title">MANUAL SCI-CALC</span>
     <button class="secondary sci-close-btn" onclick="toggleSciDrawer()">CLOSE [×]</button>
@@ -566,6 +624,18 @@
 
   <div class="sci-hint">
     <strong>TIP:</strong> Starts in <code>DEG</code> mode to match the 4-step guide. Press <code>RAD</code> to toggle radian mode, <code>x²</code> to square a result (for <code>sin²</code>), and <code>ANS</code> to reuse your last answer.
+  </div>
+
+  <!-- Local Browser Scratchpad / Notes -->
+  <div class="sci-notes-wrap">
+    <div class="sci-notes-header">
+      <span class="sci-notes-title">SCRATCHPAD</span>
+      <div class="sci-notes-actions">
+        <span class="sci-notes-status" id="sciNotesStatus">SAVED</span>
+        <button class="secondary" style="padding:2px 7px; font-size:0.7rem;" onclick="sciClearNotes()">CLEAR</button>
+      </div>
+    </div>
+    <textarea class="sci-notes-area" id="sciNotes" placeholder="Paste coordinates, Part A / Part B values, or expedition notes here (auto-saved locally)..."></textarea>
   </div>
 </aside>
 
@@ -712,6 +782,13 @@ document.querySelectorAll('#radius, #waypoints input').forEach(el => {
   });
 });
 
+// Close side calculator drawer on Escape key
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('sciDrawer').classList.contains('open')) {
+    toggleSciDrawer();
+  }
+});
+
 /* =========================================================
    SLIDING SCIENTIFIC CALCULATOR LOGIC
    ========================================================= */
@@ -724,6 +801,7 @@ function toggleSciDrawer() {
   const drawer = document.getElementById('sciDrawer');
   const isOpen = drawer.classList.toggle('open');
   document.body.classList.toggle('drawer-open', isOpen);
+  drawer.inert = !isOpen;
   document.getElementById('headerCalcBtn').textContent = isOpen ? '[×] HIDE CALC' : '[+] SCI-CALC';
 }
 
@@ -826,14 +904,13 @@ function sciEvaluate() {
       .replace(/ANS/g, `(${sciLastAns})`)
       .replace(/\)²/g, ')**2')
       .replace(/√\(/g, 'Math.sqrt(')
-      .replace(/arcsin\(/g, 'calcAsin(')
-      .replace(/(?<!arc)sin\(/g, 'calcSin(')
-      .replace(/cos\(/g, 'calcCos(');
+      .replace(/(arcsin|sin|cos)\(/g, (m, f) => ({ arcsin: 'calcAsin(', sin: 'calcSin(', cos: 'calcCos(' })[f]);
 
     // Handle implicit multiplication (e.g., 2π, 2sin(, )( )
     jsExpr = jsExpr
       .replace(/(\d|\))\s*\(/g, '$1*(')
-      .replace(/(\d)\s*(calcSin|calcCos|calcAsin|Math\.sqrt)/g, '$1*$2');
+      .replace(/(\d|\))\s*(calcSin|calcCos|calcAsin|Math\.sqrt)/g, '$1*$2')
+      .replace(/\)\s*(\d)/g, ')*$1');
 
     // Strict character whitelist before evaluation
     if (/[^0-9+\-*/().eE\s_a-zA-Z]/.test(jsExpr)) {
@@ -873,6 +950,59 @@ function sciCopyResult() {
   btn.textContent = 'COPIED';
   setTimeout(() => { btn.textContent = 'COPY'; }, 1200);
 }
+
+/* =========================================================
+   LOCAL STORAGE SCRATCHPAD LOGIC
+   ========================================================= */
+const SCI_NOTES_KEY = 'nahla_crater_calc_notes_v1';
+
+/**
+ * Loads saved scratchpad text from localStorage on page load.
+ */
+function sciInitNotes() {
+  const area = document.getElementById('sciNotes');
+  const status = document.getElementById('sciNotesStatus');
+  try {
+    const saved = localStorage.getItem(SCI_NOTES_KEY);
+    if (saved !== null) {
+      area.value = saved;
+    }
+  } catch (err) {
+    status.textContent = 'LOCAL STORAGE UNAVAILABLE';
+  }
+
+  let saveTimer = null;
+  area.addEventListener('input', () => {
+    status.textContent = 'SAVING...';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(SCI_NOTES_KEY, area.value);
+        status.textContent = 'SAVED';
+      } catch (err) {
+        status.textContent = 'SAVE FAILED';
+      }
+    }, 200);
+  });
+}
+
+/**
+ * Clears the scratchpad text and updates localStorage.
+ */
+function sciClearNotes() {
+  const area = document.getElementById('sciNotes');
+  const status = document.getElementById('sciNotesStatus');
+  area.value = '';
+  try {
+    localStorage.setItem(SCI_NOTES_KEY, '');
+    status.textContent = 'CLEARED';
+    setTimeout(() => { status.textContent = 'SAVED'; }, 1000);
+  } catch (err) {
+    status.textContent = 'LOCAL STORAGE UNAVAILABLE';
+  }
+}
+
+sciInitNotes();
 </script>
 </body>
 </html>
