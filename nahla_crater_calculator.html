@@ -241,7 +241,7 @@
     <h1>NAHLA CRATER CALCULATOR (NCC)</h1>
     <div class="sub">CRATER DIAMETER ESTIMATION AND WAYPOINT CHAINING (MAX 5 WAYPOINTS)</div>
     <div class="notice-box">
-      <strong>NB:</strong> This calculator is a geodesic distance calculator. It provides an estimate based on the two furthest opposite crater rim points (or chained segments of up to 5 waypoints).
+      <strong>NB:</strong> This calculator is a geodesic distance calculator. It provides a surface distance estimate based on the two furthest opposite crater rim points (or chained segments of up to 5 waypoints).
     </div>
   </header>
 
@@ -290,14 +290,14 @@
   </div>
 
   <!-- Telemetry Calculation Output -->
-  <div class="panel" id="output" style="display:none;"></div>
+  <div class="panel" id="output" style="display:none;" aria-live="polite"></div>
 
   <!-- Persistent How It Works Panel -->
   <div class="panel" id="legend">
     <div class="legend-title">HOW THE CALCULATOR WORKS</div>
     <ol class="formula-steps">
       <li><code>C = 2πr</code> <span class="sub">- Finds the moon's circumference</span></li>
-      <li><code>a = sin²((φ₂ - φ₁) / 2) + cos(φ₁) · cos(φ₂) · sin²((λ₂ - λ₁) / 2)</code> <span class="sub"> - Calculates the spherical chord factor (squared half of the sphere through-line) using the Haversine formula</span></li>
+      <li><code>a = sin²((φ₂ - φ₁) / 2) + cos(φ₁) · cos(φ₂) · sin²((λ₂ - λ₁) / 2)</code> <span class="sub"> - Calculates the intermediate haversine value used to derive the central angle between two points</span></li>
       <li><code>Δσ° = 2 · arcsin(√a)</code> <span class="sub"> - Finds the central angle in degrees between the two points</span></li>
       <li><code>d = (Δσ° / 360°) × C</code> <span class="sub"> - Multiplies that fraction of a full circle by the circumference</span></li>
     </ol>
@@ -307,15 +307,15 @@
   <div class="panel" id="terms">
     <div class="legend-title">SYMBOLS &amp; TERMINOLOGY</div>
     <div class="symbol-grid">
-      <div class="symbol-item"><code>r</code> <span>- Moon radius in kilometres</span></div>
-      <div class="symbol-item"><code>C</code> <span>- Total circumference of a body</span></div>
-      <div class="symbol-item"><code>π</code> (Pi) <span>- Circle ratio (≈ 3.14159)</span></div>
-      <div class="symbol-item"><code>φ</code> (Phi) <span>- Latitude (North / South)</span></div>
-      <div class="symbol-item"><code>λ</code> (Lambda) <span>- Longitude (East / West)</span></div>
-      <div class="symbol-item"><code>Δ</code> (Delta) <span>- Difference between any two values</span></div>
-      <div class="symbol-item"><code>Δσ°</code> (Delta Sigma) <span>- Central angle in degrees measured from the moon's core</span></div>
-      <div class="symbol-item"><code>a</code> <span>- Haversine chord factor (square of half the through-line)</span></div>
-      <div class="symbol-item"><code>·</code> <span>- Multiplication symbol (×)</span></div>
+      <div class="symbol-item"><code>r</code> <span>— Body radius in kilometres</span></div>
+      <div class="symbol-item"><code>C</code> <span>— Total circumference of the body</span></div>
+      <div class="symbol-item"><code>π</code> (Pi) <span>— Circle ratio (≈ 3.14159)</span></div>
+      <div class="symbol-item"><code>φ</code> (Phi) <span>— Latitude (North / South)</span></div>
+      <div class="symbol-item"><code>λ</code> (Lambda) <span>— Longitude (East / West)</span></div>
+      <div class="symbol-item"><code>Δ</code> (Delta) <span>— Difference between two values</span></div>
+      <div class="symbol-item"><code>Δσ°</code> (Delta Sigma) <span>— Central angle in degrees measured from the moon's core</span></div>
+      <div class="symbol-item"><code>a</code> <span>— Intermediate haversine value used to derive the central angle</span></div>
+      <div class="symbol-item"><code>·</code> <span>— Multiplication symbol (×)</span></div>
     </div>
   </div>
 </div>
@@ -349,6 +349,16 @@ function calculate() {
       if (isNaN(lat) || isNaN(lon)) {
         out.style.display = 'block';
         out.innerHTML = `<span style="color:#e06c75;">ERROR: Waypoint ${i} requires both φ (latitude) and λ (longitude).</span>`;
+        return;
+      }
+      if (lat < -90 || lat > 90) {
+        out.style.display = 'block';
+        out.innerHTML = `<span style="color:#e06c75;">ERROR: Waypoint ${i} latitude (φ) must be between -90 and 90.</span>`;
+        return;
+      }
+      if (lon < -180 || lon > 180) {
+        out.style.display = 'block';
+        out.innerHTML = `<span style="color:#e06c75;">ERROR: Waypoint ${i} longitude (λ) must be between -180 and 180.</span>`;
         return;
       }
       pts.push({ id: i, lat, lon });
@@ -442,6 +452,13 @@ function clearAll() {
   }
   document.getElementById('output').style.display = 'none';
 }
+
+// Press Enter in any input to compute
+document.querySelectorAll('input').forEach(el => {
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); calculate(); }
+  });
+});
 </script>
 </body>
 </html>
