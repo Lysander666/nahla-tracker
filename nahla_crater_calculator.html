@@ -59,11 +59,39 @@
     color: var(--accent);
   }
   .sub { color: var(--muted); font-size: 0.82rem; }
+  .notice-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 10px 12px;
+    margin-top: 12px;
+    font-size: 0.82rem;
+    color: var(--text);
+  }
   .panel {
     background: var(--panel);
     border: 1px solid var(--border);
     padding: 16px;
     margin-bottom: 18px;
+  }
+  .legend-title {
+    color: var(--accent);
+    font-weight: bold;
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+    margin-bottom: 10px;
+  }
+  .formula-steps {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 0.84rem;
+    color: var(--text);
+  }
+  .formula-steps li {
+    margin-bottom: 8px;
+  }
+  .formula-steps li:last-child {
+    margin-bottom: 0;
   }
   .row {
     display: flex;
@@ -185,6 +213,9 @@
   <header>
     <h1>NAHLA CRATER CALCULATOR (NCC)</h1>
     <div class="sub">CRATER DIAMETER ESTIMATION AND WAYPOINT CHAINING (MAX 5 WAYPOINTS)</div>
+    <div class="notice-box">
+      <strong>OPERATIONAL NOTE:</strong> This calculator provides a surface distance estimate based on the two furthest opposite crater rim points you fly to (or chained segments across up to 5 waypoints).
+    </div>
   </header>
 
   <!-- Planetary Body Radius Configuration -->
@@ -233,6 +264,17 @@
 
   <!-- Telemetry Calculation Output -->
   <div class="panel" id="output" style="display:none;"></div>
+
+  <!-- Persistent How It Works Panel -->
+  <div class="panel" id="legend">
+    <div class="legend-title">HOW THE CALCULATOR WORKS</div>
+    <ol class="formula-steps">
+      <li><code>C = 2πr</code> <span class="sub">- Finds the moon's circumference</span></li>
+      <li><code>a = sin²((φ₂ - φ₁) / 2) + cos(φ₁) · cos(φ₂) · sin²((λ₂ - λ₁) / 2)</code> <span class="sub"> - Calculates the spherical chord factor (squared half of the sphere through-line) using the Haversine forumula</span></li>
+      <li><code>Δσ = 2 · arcsin(√a)</code> <span class="sub"> - Find the central angle between the two points</span></li>
+      <li>Multiply <code>Δσ</code> (in radians) by <code>r</code> <span class="sub">(or <code>(Δσ° / 360°) × C</code>)</span></li>
+    </ol>
+  </div>
 </div>
 
 <script>
