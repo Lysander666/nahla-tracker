@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NAHLA CRATER CALCULATOR</title>
+<style>
+  :root {
+    --bg: #08080a;
+    --panel: #0f1014;
+    --border: #2a2d37;
+    --text: #e6e4dd;
+    --muted: #8b8d94;
+    --accent: #d4a359;
+    --accent-dim: rgba(212, 163, 89, 0.15);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 780px; margin: 0 auto; }
+  header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+    margin-bottom: 20px;
+  }
+  h1 {
+    margin: 0 0 4px 0;
+    font-size: 1.15rem;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+  .sub { color: var(--muted); font-size: 0.82rem; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .row:last-child { margin-bottom: 0; }
+  label { color: var(--muted); font-size: 0.85rem; }
+  .wp-label {
+    width: 115px;
+    color: var(--accent);
+    font-weight: bold;
+  }
+  input {
+    background: #050507;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    padding: 6px 8px;
+    width: 145px;
+  }
+  input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  button {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 0.88rem;
+    padding: 8px 16px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+  }
+  button:hover { background: var(--accent); color: #08080a; }
+  button.secondary {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--muted);
+  }
+  button.secondary:hover { border-color: var(--text); color: var(--text); }
+  .summary-box {
+    border-left: 3px solid var(--accent);
+    padding-left: 12px;
+    margin-bottom: 16px;
+  }
+  .big-num { font-size: 1.35rem; font-weight: bold; color: var(--accent); }
+  .step-block {
+    border-top: 1px dashed var(--border);
+    padding-top: 12px;
+    margin-top: 12px;
+    font-size: 0.84rem;
+  }
+  .step-title { color: var(--accent); font-weight: bold; margin-bottom: 4px; }
+  .formula-note {
+    color: var(--muted);
+    font-size: 0.8rem;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+    margin-top: 14px;
+  }
+  code { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>NAHLA CRATER CALCULATOR</h1>
+    <div class="sub">CRATER DIAMETER DETERMINATION AND WAYPOINT CHAINING (MAX 5 WAYPOINTS)</div>
+  </header>
+
+  <!-- Planetary Body Radius Configuration -->
+  <div class="panel">
+    <div class="row">
+      <span class="wp-label">BODY RADIUS</span>
+      <label>r (km): <input type="number" id="radius" value="2469" step="any"></label>
+      <span class="sub">(Default: Nahla = 2469 km)</span>
+    </div>
+  </div>
+
+  <!-- Waypoint Coordinates Input -->
+  <div class="panel" id="waypoints">
+    <div class="row">
+      <span class="wp-label">WAYPOINT 1</span>
+      <label>φ₁ (Lat): <input type="number" id="lat1" placeholder="e.g. 39.0476" step="any"></label>
+      <label>λ₁ (Lon): <input type="number" id="lon1" placeholder="e.g. 100.8719" step="any"></label>
+    </div>
+    <div class="row">
+      <span class="wp-label">WAYPOINT 2</span>
+      <label>φ₂ (Lat): <input type="number" id="lat2" placeholder="e.g. 39.3815" step="any"></label>
+      <label>λ₂ (Lon): <input type="number" id="lon2" placeholder="e.g. 108.2886" step="any"></label>
+    </div>
+    <div class="row">
+      <span class="wp-label">WAYPOINT 3</span>
+      <label>φ₃ (Lat): <input type="number" id="lat3" placeholder="optional" step="any"></label>
+      <label>λ₃ (Lon): <input type="number" id="lon3" placeholder="optional" step="any"></label>
+    </div>
+    <div class="row">
+      <span class="wp-label">WAYPOINT 4</span>
+      <label>φ₄ (Lat): <input type="number" id="lat4" placeholder="optional" step="any"></label>
+      <label>λ₄ (Lon): <input type="number" id="lon4" placeholder="optional" step="any"></label>
+    </div>
+    <div class="row">
+      <span class="wp-label">WAYPOINT 5</span>
+      <label>φ₅ (Lat): <input type="number" id="lat5" placeholder="optional" step="any"></label>
+      <label>λ₅ (Lon): <input type="number" id="lon5" placeholder="optional" step="any"></label>
+    </div>
+
+    <div class="actions">
+      <button onclick="calculate()">COMPUTE TELEMETRY</button>
+      <button class="secondary" onclick="loadExample()">LOAD PÂTE SABLÉE DEMO</button>
+      <button class="secondary" onclick="clearAll()">CLEAR</button>
+    </div>
+  </div>
+
+  <!-- Telemetry Calculation Output -->
+  <div class="panel" id="output" style="display:none;"></div>
+</div>
+
+<script>
+// Helper conversion functions
+const toRad = deg => deg * Math.PI / 180;
+const toDeg = rad => rad * 180 / Math.PI;
+
+/**
+ * Validates inputs and computes great-circle surface distances
+ * between chained waypoints using the spherical Haversine formula.
+ */
+function calculate() {
+  const r = parseFloat(document.getElementById('radius').value);
+  const out = document.getElementById('output');
+
+  if (isNaN(r) || r <= 0) {
+    out.style.display = 'block';
+    out.innerHTML = '<span style="color:#e06c75;">ERROR: Enter a valid planetary radius (r > 0 km).</span>';
+    return;
+  }
+
+  const pts = [];
+  for (let i = 1; i <= 5; i++) {
+    const latVal = document.getElementById('lat' + i).value.trim();
+    const lonVal = document.getElementById('lon' + i).value.trim();
+    if (latVal !== '' || lonVal !== '') {
+      const lat = parseFloat(latVal);
+      const lon = parseFloat(lonVal);
+      if (isNaN(lat) || isNaN(lon)) {
+        out.style.display = 'block';
+        out.innerHTML = `<span style="color:#e06c75;">ERROR: Waypoint ${i} requires both φ (latitude) and λ (longitude).</span>`;
+        return;
+      }
+      pts.push({ id: i, lat, lon });
+    }
+  }
+
+  if (pts.length < 2) {
+    out.style.display = 'block';
+    out.innerHTML = '<span style="color:#e06c75;">ERROR: Enter at least two complete waypoints to calculate distance.</span>';
+    return;
+  }
+
+  const circ = 2 * Math.PI * r;
+  let totalKm = 0;
+  let totalDeg = 0;
+  let stepsHtml = '';
+
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+
+    const phi1 = toRad(p1.lat);
+    const phi2 = toRad(p2.lat);
+    const dPhi = toRad(p2.lat - p1.lat);
+    const dLam = toRad(p2.lon - p1.lon);
+
+    const sinHalfPhi = Math.sin(dPhi / 2);
+    const sinHalfLam = Math.sin(dLam / 2);
+    const a = (sinHalfPhi * sinHalfPhi) +
+              Math.cos(phi1) * Math.cos(phi2) * (sinHalfLam * sinHalfLam);
+
+    const centralRad = 2 * Math.asin(Math.min(1, Math.sqrt(a)));
+    const centralDeg = toDeg(centralRad);
+    const fraction = centralDeg / 360;
+    const segKm = fraction * circ;
+
+    totalKm += segKm;
+    totalDeg += centralDeg;
+
+    stepsHtml += `
+      <div class="step-block">
+        <div class="step-title">LEG ${i + 1}: WP${p1.id} (${p1.lat}°, ${p1.lon}°) → WP${p2.id} (${p2.lat}°, ${p2.lon}°)</div>
+        <div>1. Coordinate deltas (Lat/Lon difference): Δφ = ${(p2.lat - p1.lat).toFixed(4)}° (${dPhi.toFixed(6)} rad) | Δλ = ${(p2.lon - p1.lon).toFixed(4)}° (${dLam.toFixed(6)} rad)</div>
+        <div>2. Haversine intermediate (a): sin²(Δφ/2) + cos(φ₁)·cos(φ₂)·sin²(Δλ/2) = <strong>${a.toExponential(6)}</strong></div>
+        <div>3. Central angle (Δσ): 2 · arcsin(√a) = ${centralRad.toFixed(6)} rad = <strong>${centralDeg.toFixed(4)}°</strong></div>
+        <div>4. Sphere fraction &amp; arc: (${centralDeg.toFixed(4)}° / 360°) × ${circ.toFixed(2)} km = <strong>${segKm.toFixed(2)} km</strong> (${(fraction * 100).toFixed(3)}% of circumference)</div>
+      </div>
+    `;
+  }
+
+  out.style.display = 'block';
+  out.innerHTML = `
+    <div class="summary-box">
+      <div class="sub">TOTAL SURFACE DISTANCE (${pts.length - 1} LEG${pts.length > 2 ? 'S' : ''})</div>
+      <div class="big-num">${totalKm.toFixed(2)} km <span style="font-size:0.85rem; color:var(--muted);">(${(totalKm * 0.621371).toFixed(2)} mi · ${totalDeg.toFixed(3)}° total arc)</span></div>
+      <div class="sub">Body Circumference (C = 2πr): 2 × π × ${r} km = <strong>${circ.toFixed(2)} km</strong></div>
+    </div>
+    ${stepsHtml}
+    <div class="formula-note">
+      <strong>METHODOLOGY — SPHERICAL HAVERSINE FORMULA:</strong><br>
+      Finds the shortest path across a curved sphere (radius <code>r</code>) instead of a flat map.
+      For each leg, <code>a = sin²(Δφ/2) + cos(φ₁)·cos(φ₂)·sin²(Δλ/2)</code> adjusts for how east-west lines squeeze closer together near the poles,
+      <code>Δσ = 2·arcsin(√a)</code> measures the angle between the two points from the planet's center, and <code>d = (Δσ° / 360°) × 2πr</code> turns that slice of the full circle into kilometres.
+    </div>
+  `;
+}
+
+/**
+ * Populates the form with Pâte Sablée crater coordinates and computes telemetry.
+ */
+function loadExample() {
+  document.getElementById('radius').value = 2469;
+  document.getElementById('lat1').value = 39.0476;
+  document.getElementById('lon1').value = 100.8719;
+  document.getElementById('lat2').value = 39.3815;
+  document.getElementById('lon2').value = 108.2886;
+  for (let i = 3; i <= 5; i++) {
+    document.getElementById('lat' + i).value = '';
+    document.getElementById('lon' + i).value = '';
+  }
+  calculate();
+}
+
+/**
+ * Resets all waypoint fields and hides the telemetry output panel.
+ */
+function clearAll() {
+  for (let i = 1; i <= 5; i++) {
+    document.getElementById('lat' + i).value = '';
+    document.getElementById('lon' + i).value = '';
+  }
+  document.getElementById('output').style.display = 'none';
+}
+</script>
+</body>
+</html>
