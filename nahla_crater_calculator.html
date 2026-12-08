@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Nahla Crater Calculator">
 <meta property="og:description" content="Crater diameter and waypoint calculator for Project Nahla.">
-<meta property="og:url" content="https://nahla.live/nahla_crater_calculator.html">
+<meta property="og:url" content="https://nahla.live/nahla_crater-calculator.html">
 <meta property="og:image" content="https://nahla.live/nahla_voyage-sm.png">
 <meta property="og:image:alt" content="Project Nahla Expedition Insignia">
 
@@ -418,6 +418,28 @@
       padding-right: 360px;
     }
   }
+
+  /* Short laptop screens: compact the drawer so it fits without its own scrollbar */
+  @media (min-width: 769px) and (max-height: 780px) {
+    .sci-drawer { padding: 12px; }
+    .sci-drawer-header { padding-bottom: 8px; margin-bottom: 8px; }
+    .sci-display { padding: 8px 10px; margin-bottom: 8px; }
+    .sci-grid { gap: 5px; }
+    .sci-grid button { padding: 7px 4px; }
+    .sci-hint { display: none; }
+    .sci-notes-wrap { margin-top: 8px; padding-top: 8px; min-height: 110px; }
+    .sci-notes-area { min-height: 70px; }
+  }
+  @media (min-width: 769px) and (max-height: 620px) {
+    .sci-grid { gap: 4px; }
+    .sci-grid button { padding: 4px 4px; font-size: 0.8rem; }
+    .sci-readout { font-size: 1.15rem; }
+    .sci-notes-wrap { min-height: 80px; }
+    .sci-notes-area { min-height: 40px; }
+  }
+  /* Last-resort scroll inside the drawer stays possible, but never draws a second scrollbar */
+  .sci-drawer { scrollbar-width: none; }
+  .sci-drawer::-webkit-scrollbar { display: none; }
   @media (max-width: 768px) {
     .main-stage { padding: 14px 12px; }
     .header-top {
