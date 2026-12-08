@@ -288,6 +288,24 @@
     font-size: 0.72rem;
   }
   .sci-display:focus { outline: none; border-color: var(--accent); }
+  /* Blinking amber cursor when the display is focused (click it, or Tab to it) */
+  .sci-display:focus .sci-readout::after {
+    content: "";
+    display: inline-block;
+    width: 2px;
+    height: 1.05em;
+    margin-left: 3px;
+    background: var(--accent);
+    vertical-align: text-bottom;
+    animation: sci-caret-blink 1.06s steps(1) infinite;
+  }
+  @keyframes sci-caret-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sci-display:focus .sci-readout::after { animation: none; }
+  }
   .sci-expr {
     min-height: 18px;
     font-size: 0.78rem;
@@ -1035,6 +1053,11 @@ function sciPasteText(text) {
   sciExpression += parsed;
   sciUpdateDisplay();
 }
+
+// Clicking a keypad button shouldn't steal focus from the display, so the cursor keeps blinking
+document.querySelector('.sci-grid').addEventListener('mousedown', e => {
+  if (document.activeElement === document.getElementById('sciDisplay')) e.preventDefault();
+});
 
 // Ctrl/Cmd+V anywhere while the drawer is open (except inside a text field, which keeps normal paste)
 document.addEventListener('paste', e => {
