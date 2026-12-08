@@ -659,7 +659,7 @@
       <button class="calc-toggle-btn" onclick="toggleSciDrawer()" id="headerCalcBtn">[+] SCI-CALC</button>
     </div>
     <div class="notice-box">
-      <strong>NB:</strong> This calculator is a geodesic distance calculator. It provides a surface distance estimate based on the two furthest opposite crater rim points (or chained segments of up to 5 waypoints).
+      <strong>NB:</strong> This calculator is a geodesic distance calculator. It provides an estimate based on the two furthest opposite crater rim points (or chained segments of up to 5 waypoints). Though built for Nahla, this should work for any moon. This page included a mini scientific calculator to test manual working.
     </div>
   </header>
 
@@ -721,7 +721,7 @@
     </ol>
 
     <details class="manual-guide">
-      <summary>WALKTHROUGH: SOLVE PÂTE SABLÉE MANUALLY IN SCI-CALC</summary>
+      <summary>WALKTHROUGH: SOLVING PÂTE SABLÉE MANUALLY IN SCI-CALC</summary>
       <div class="manual-guide-body">
         <p class="manual-guide-intro">
           Open <code>[+] SCI-CALC</code> (confirm <code>MODE: DEG</code>) and chain each step using <code>ANS</code> so you don't have to write intermediate numbers down.<br>
@@ -729,26 +729,26 @@
         </p>
         <ol class="manual-guide-steps">
           <li>
-            <strong>First half of <code>a</code> — <code>sin²((φ₂ − φ₁) / 2)</code>:</strong><br>
+            <strong>First half of <code>a</code> - <code>sin²((φ₂ − φ₁) / 2)</code>:</strong><br>
             <span class="manual-keyseq">sin((39.3815 - 39.0476) ÷ 2)</span> → press <code>=</code> → press <code>x²</code> → press <code>=</code><br>
             <span class="sub">Result: <code>8.490365553e-6</code> (now stored in <code>ANS</code>).</span>
           </li>
           <li>
-            <strong>Add the second half to get <code>a</code> — <code>+ cos(φ₁) · cos(φ₂) · sin²((λ₂ − λ₁) / 2)</code>:</strong><br>
+            <strong>Add the second half to get <code>a</code> - <code>+ cos(φ₁) · cos(φ₂) · sin²((λ₂ − λ₁) / 2)</code>:</strong><br>
             Press <code>+</code> (auto-inserts <code>ANS+</code>), then enter:<br>
             <span class="manual-keyseq">cos(39.0476) × cos(39.3815) × sin((108.2886 - 100.8719) ÷ 2) × sin((108.2886 - 100.8719) ÷ 2)</span> → press <code>=</code><br>
             <span class="sub"><em>Tip:</em> Multiplying <code>sin(...) × sin(...)</code> here prevents <code>x²</code> from squaring the <code>ANS+</code> at the start. Result (<code>a</code>): <code>0.002519595343</code>.</span>
           </li>
           <li>
-            <strong>Central angle — <code>Δσ° = 2 · arcsin(√a)</code>:</strong><br>
+            <strong>Central angle - <code>Δσ° = 2 · arcsin(√a)</code>:</strong><br>
             <span class="manual-keyseq">2 × arcsin(√(ANS))</span> → press <code>=</code><br>
             <span class="sub">Result (<code>Δσ°</code>): <code>5.755013483°</code> (now stored in <code>ANS</code>).</span>
           </li>
           <li>
-            <strong>Surface distance — <code>d = (Δσ° / 360°) × 2πr</code>:</strong><br>
+            <strong>Surface distance - <code>d = (Δσ° / 360°) × 2πr</code>:</strong><br>
             Press <code>÷</code> (auto-inserts <code>ANS÷</code>), then enter:<br>
             <span class="manual-keyseq">360 × 2 × π × 2469</span> → press <code>=</code><br>
-            <span class="sub">Final Result: <code>247.98</code> km (<code>247.9821258</code> km) — matching the automated <code>COMPUTE</code> output.</span>
+            <span class="sub">Final Result: <code>247.98</code> km (<code>247.9821258</code> km) - matching the automated <code>COMPUTE</code> output.</span>
           </li>
         </ol>
       </div>
@@ -759,15 +759,15 @@
   <div class="panel" id="terms">
     <div class="legend-title">SYMBOLS &amp; TERMINOLOGY</div>
     <div class="symbol-grid">
-      <div class="symbol-item"><code>r</code> <span>— Body radius in kilometres</span></div>
-      <div class="symbol-item"><code>C</code> <span>— Total circumference of the body</span></div>
-      <div class="symbol-item"><code>π</code> (Pi) <span>— Circle ratio (≈ 3.14159)</span></div>
-      <div class="symbol-item"><code>φ</code> (Phi) <span>— Latitude (North / South)</span></div>
-      <div class="symbol-item"><code>λ</code> (Lambda) <span>— Longitude (East / West)</span></div>
-      <div class="symbol-item"><code>Δ</code> (Delta) <span>— Difference between two values</span></div>
-      <div class="symbol-item"><code>Δσ°</code> (Delta Sigma) <span>— Central angle in degrees measured from the moon's core</span></div>
-      <div class="symbol-item"><code>a</code> <span>— Intermediate haversine value used to derive the central angle</span></div>
-      <div class="symbol-item"><code>·</code> <span>— Multiplication symbol (×)</span></div>
+      <div class="symbol-item"><code>r</code> <span>- Body radius in kilometres</span></div>
+      <div class="symbol-item"><code>C</code> <span>- Total circumference of the body</span></div>
+      <div class="symbol-item"><code>π</code> (Pi) <span>- Circle ratio (≈ 3.14159)</span></div>
+      <div class="symbol-item"><code>φ</code> (Phi) <span>- Latitude (North / South)</span></div>
+      <div class="symbol-item"><code>λ</code> (Lambda) <span>- Longitude (East / West)</span></div>
+      <div class="symbol-item"><code>Δ</code> (Delta) <span>- Difference between two values</span></div>
+      <div class="symbol-item"><code>Δσ°</code> (Delta Sigma) <span>- Central angle in degrees measured from the moon's core</span></div>
+      <div class="symbol-item"><code>a</code> <span>- Intermediate haversine value used to derive the central angle</span></div>
+      <div class="symbol-item"><code>·</code> <span>- Multiplication symbol (×)</span></div>
     </div>
   </div>
 </div>
