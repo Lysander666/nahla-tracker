@@ -3,7 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" sizes="16x16" href="faviconmain16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon32@2x.png">
 <title>NAHLA CRATER CALCULATOR</title>
+<!-- Open Graph (Discord, Facebook, Mastodon, Slack) -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Nahla Crater Calculator">
+<meta property="og:description" content="Spherical Haversine surface distance and crater diameter calculator for Project Nahla (Hypi Bra EV-P d5-78 6 a).">
+<meta property="og:url" content="https://nahla.live/crater-calculator.html">
+<meta property="og:image" content="https://nahla.live/nahla_voyage-sm.png">
+<meta property="og:image:alt" content="Project Nahla Expedition Insignia">
+
+<!-- Twitter / X Cards -->
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Nahla Crater Calculator">
+<meta name="twitter:description" content="Spherical Haversine surface distance and crater diameter calculator for Project Nahla (Hypi Bra EV-P d5-78 6 a).">
+<meta name="twitter:image" content="https://nahla.live/nahla_voyage-sm.png">
+
+<!-- Discord Embedded Border Theme Color -->
+<meta name="theme-color" content="#d4a359">
 <style>
   :root {
     --bg: #08080a;
@@ -70,6 +88,15 @@
     outline: none;
     border-color: var(--accent);
   }
+  /* Hide browser number input spin arrows */
+  input::-webkit-outer-spin-button,
+  input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type=number] {
+    -moz-appearance: textfield;
+  }
   .actions {
     display: flex;
     flex-wrap: wrap;
@@ -114,6 +141,39 @@
     margin-top: 14px;
   }
   code { color: var(--accent); }
+  @media (max-width: 640px) {
+    body { padding: 14px 12px; }
+    .panel { padding: 14px; }
+    .row {
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .row:last-of-type {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+    .wp-label {
+      width: 100%;
+      margin-bottom: 2px;
+    }
+    label {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    input {
+      font-size: 16px;
+      padding: 8px 10px;
+      width: 62%;
+    }
+    .actions button {
+      width: 100%;
+      padding: 11px 16px;
+      text-align: center;
+    }
+  }
 </style>
 </head>
 <body>
@@ -161,8 +221,8 @@
     </div>
 
     <div class="actions">
-      <button onclick="calculate()">COMPUTE TELEMETRY</button>
-      <button class="secondary" onclick="loadExample()">LOAD PÂTE SABLÉE DEMO</button>
+      <button onclick="calculate()">COMPUTE</button>
+      <button class="secondary" onclick="loadExample()">LOAD PÂTE SABLÉE EXAMPLE</button>
       <button class="secondary" onclick="clearAll()">CLEAR</button>
     </div>
   </div>
@@ -261,8 +321,8 @@ function calculate() {
     <div class="formula-note">
       <strong>METHODOLOGY — SPHERICAL HAVERSINE FORMULA:</strong><br>
       Finds the shortest path across a curved sphere (radius <code>r</code>) instead of a flat map.
-      For each leg, <code>a = sin²(Δφ/2) + cos(φ₁)·cos(φ₂)·sin²(Δλ/2)</code> adjusts for how east-west lines squeeze closer together near the poles,
-      <code>Δσ = 2·arcsin(√a)</code> measures the angle between the two points from the planet's center, and <code>d = (Δσ° / 360°) × 2πr</code> turns that slice of the full circle into kilometres.
+      For each leg, <code>a = sin²(Δφ/2) + cos(φ₁)·cos(φ₂)·sin²(Δλ/2)</code> adjusts for how east-west lines converge near the poles,
+      <code>Δσ = 2·arcsin(√a)</code> measures the angle between the two points from the planet's centre, and <code>d = (Δσ° / 360°) × 2πr</code> turns that slice of the full circle into kilometres.
     </div>
   `;
 }
