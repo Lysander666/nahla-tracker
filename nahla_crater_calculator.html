@@ -36,6 +36,23 @@
   html {
     overflow-y: scroll;
     scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) var(--bg);
+  }
+  /* Custom In-Theme Scrollbar (WebKit / Chrome / Edge / Safari) */
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--bg);
+    border-left: 1px solid var(--border);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border: 2px solid var(--bg);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--accent);
   }
   body {
     margin: 0;
@@ -92,6 +109,16 @@
   }
   .formula-steps li:last-child {
     margin-bottom: 0;
+  }
+  .symbol-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px 16px;
+    font-size: 0.82rem;
+    color: var(--text);
+  }
+  .symbol-item span {
+    color: var(--muted);
   }
   .row {
     display: flex;
@@ -270,10 +297,26 @@
     <div class="legend-title">HOW THE CALCULATOR WORKS</div>
     <ol class="formula-steps">
       <li><code>C = 2πr</code> <span class="sub">- Finds the moon's circumference</span></li>
-      <li><code>a = sin²((φ₂ - φ₁) / 2) + cos(φ₁) · cos(φ₂) · sin²((λ₂ - λ₁) / 2)</code> <span class="sub"> - Calculates the spherical chord factor (squared half of the sphere through-line) using the Haversine forumula</span></li>
-      <li><code>Δσ = 2 · arcsin(√a)</code> <span class="sub"> - Finds the central angle between the two points</span></li>
-      <li>Multiplies <code>Δσ</code> (in radians) by <code>r</code> <span class="sub">(or <code>(Δσ° / 360°) × C</code>)</span></li>
+      <li><code>a = sin²((φ₂ - φ₁) / 2) + cos(φ₁) · cos(φ₂) · sin²((λ₂ - λ₁) / 2)</code> <span class="sub"> - Calculates the spherical chord factor (squared half of the sphere through-line) using the Haversine formula</span></li>
+      <li><code>Δσ° = 2 · arcsin(√a)</code> <span class="sub"> - Finds the central angle in degrees between the two points</span></li>
+      <li><code>d = (Δσ° / 360°) × C</code> <span class="sub"> - Multiplies that fraction of a full circle by the circumference</span></li>
     </ol>
+  </div>
+
+  <!-- Persistent Symbol & Terminology Box -->
+  <div class="panel" id="terms">
+    <div class="legend-title">SYMBOLS &amp; TERMINOLOGY</div>
+    <div class="symbol-grid">
+      <div class="symbol-item"><code>r</code> <span>- Moon radius in kilometres</span></div>
+      <div class="symbol-item"><code>C</code> <span>- Total circumference of a body</span></div>
+      <div class="symbol-item"><code>π</code> (Pi) <span>- Circle ratio (≈ 3.14159)</span></div>
+      <div class="symbol-item"><code>φ</code> (Phi) <span>- Latitude (North / South)</span></div>
+      <div class="symbol-item"><code>λ</code> (Lambda) <span>- Longitude (East / West)</span></div>
+      <div class="symbol-item"><code>Δ</code> (Delta) <span>- Difference between any two values</span></div>
+      <div class="symbol-item"><code>Δσ°</code> (Delta Sigma) <span>- Central angle in degrees measured from the moon's core</span></div>
+      <div class="symbol-item"><code>a</code> <span>- Haversine chord factor (square of half the through-line)</span></div>
+      <div class="symbol-item"><code>·</code> <span>- Multiplication symbol (×)</span></div>
+    </div>
   </div>
 </div>
 
@@ -348,9 +391,9 @@ function calculate() {
     stepsHtml += `
       <div class="step-block">
         <div class="step-title">LEG ${i + 1}: WP${p1.id} (${p1.lat}°, ${p1.lon}°) → WP${p2.id} (${p2.lat}°, ${p2.lon}°)</div>
-        <div>1. Coordinate deltas (Lat/Lon difference): Δφ = ${(p2.lat - p1.lat).toFixed(4)}° (${dPhi.toFixed(6)} rad) | Δλ = ${(p2.lon - p1.lon).toFixed(4)}° (${dLam.toFixed(6)} rad)</div>
+        <div>1. Coordinate deltas (Lat/Lon difference): Δφ = ${(p2.lat - p1.lat).toFixed(4)}° | Δλ = ${(p2.lon - p1.lon).toFixed(4)}°</div>
         <div>2. Haversine intermediate (a): sin²(Δφ/2) + cos(φ₁)·cos(φ₂)·sin²(Δλ/2) = <strong>${a.toExponential(6)}</strong></div>
-        <div>3. Central angle (Δσ): 2 · arcsin(√a) = ${centralRad.toFixed(6)} rad = <strong>${centralDeg.toFixed(4)}°</strong></div>
+        <div>3. Central angle (Δσ°): 2 · arcsin(√a) = <strong>${centralDeg.toFixed(4)}°</strong></div>
         <div>4. Sphere fraction &amp; arc: (${centralDeg.toFixed(4)}° / 360°) × ${circ.toFixed(2)} km = <strong>${segKm.toFixed(2)} km</strong> (${(fraction * 100).toFixed(3)}% of circumference)</div>
       </div>
     `;
