@@ -11,7 +11,7 @@
 <meta property="og:title" content="Nahla Crater Calculator">
 <meta property="og:description" content="Crater diameter and waypoint calculator for Project Nahla.">
 <meta property="og:url" content="https://nahla.live/nahla_crater-calculator.html">
-<meta property="og:image" content="https://nahla.live/nahla_voyage_sm.png">
+<meta property="og:image" content="https://nahla.live/nahla_voyage-sm.png">
 <meta property="og:image:alt" content="Project Nahla Expedition Insignia">
 
 <!-- Twitter / X Cards -->
@@ -115,6 +115,72 @@
   }
   .formula-steps li:last-child {
     margin-bottom: 0;
+  }
+  details.manual-guide {
+    margin-top: 14px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    background: #08080a;
+  }
+  details.manual-guide summary {
+    padding: 9px 12px;
+    cursor: pointer;
+    color: var(--accent);
+    font-weight: bold;
+    font-size: 0.8rem;
+    letter-spacing: 0.05em;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    user-select: none;
+  }
+  details.manual-guide summary::-webkit-details-marker {
+    display: none;
+  }
+  details.manual-guide summary::after {
+    content: "[+]";
+    color: var(--muted);
+    font-weight: normal;
+  }
+  details.manual-guide[open] summary {
+    border-bottom: 1px dashed var(--border);
+  }
+  details.manual-guide[open] summary::after {
+    content: "[−]";
+    color: var(--accent);
+  }
+  details.manual-guide summary:hover {
+    background: var(--accent-dim);
+  }
+  .manual-guide-body {
+    padding: 12px 14px;
+    font-size: 0.81rem;
+    color: var(--text);
+  }
+  .manual-guide-intro {
+    color: var(--muted);
+    margin: 0 0 10px 0;
+  }
+  .manual-guide-steps {
+    margin: 0;
+    padding-left: 18px;
+  }
+  .manual-guide-steps li {
+    margin-bottom: 9px;
+  }
+  .manual-guide-steps li:last-child {
+    margin-bottom: 0;
+  }
+  .manual-keyseq {
+    display: inline-block;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 2px 6px;
+    margin-top: 3px;
+    color: var(--accent);
+    font-size: 0.78rem;
+    word-break: break-word;
   }
   .symbol-grid {
     display: grid;
@@ -239,6 +305,7 @@
     display: flex;
     flex-direction: column;
     padding: 16px;
+    overflow-x: hidden;
     overflow-y: auto;
   }
   .sci-drawer.open {
@@ -267,12 +334,14 @@
   /* Calculator Display & Keypad */
   .sci-display {
     position: relative;
+    width: 100%;
     background: #050507;
     border: 1px solid var(--border);
     padding: 10px 12px;
     margin-bottom: 12px;
     text-align: right;
     cursor: text;
+    overflow-x: hidden;
   }
   /* Invisible native input so tapping the display on phones pops up the OS keyboard without page zoom */
   .sci-key-input {
@@ -309,16 +378,26 @@
     outline: none;
     border-color: var(--accent);
   }
-  /* Blinking amber cursor when the display or hidden keyboard input is focused */
-  .sci-display:focus .sci-readout::after,
-  .sci-display:focus-within .sci-readout::after {
+  /* Zero-width inline anchor so moving the cursor never shifts or re-wraps text */
+  .sci-caret {
+    display: none;
+    position: relative;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+  .sci-display:focus .sci-caret,
+  .sci-display:focus-within .sci-caret {
+    display: inline;
+  }
+  .sci-caret::after {
     content: "";
-    display: inline-block;
+    position: absolute;
+    left: -2px;
+    top: -0.05em;
     width: 2px;
-    height: 1.05em;
-    margin-left: 3px;
+    height: 1.12em;
     background: var(--accent);
-    vertical-align: text-bottom;
     animation: sci-caret-blink 1.06s steps(1) infinite;
   }
   @keyframes sci-caret-blink {
@@ -326,27 +405,43 @@
     50% { opacity: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .sci-display:focus .sci-readout::after,
-    .sci-display:focus-within .sci-readout::after { animation: none; }
+    .sci-caret::after { animation: none; }
   }
   .sci-expr {
-    min-height: 18px;
-    font-size: 0.78rem;
+    height: 2.6em;
+    max-height: 2.6em;
+    font-size: 0.76rem;
+    line-height: 1.3;
     color: var(--muted);
-    overflow-x: auto;
-    white-space: nowrap;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
   .sci-readout {
+    position: relative;
     font-size: 1.35rem;
     font-weight: bold;
+    line-height: 1.28;
     color: var(--text);
-    overflow-x: auto;
-    white-space: nowrap;
-    margin-top: 2px;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    height: 3.9em;
+    max-height: 3.9em;
+    overflow-x: hidden;
+    overflow-y: auto;
+    margin-top: 3px;
+  }
+  .sci-readout.is-multiline {
+    font-size: 1.02rem;
+    height: 5.16em;
+    max-height: 5.16em;
   }
   .sci-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 7px;
   }
   .sci-grid button {
@@ -466,6 +561,9 @@
     .sci-drawer { padding: 12px; }
     .sci-drawer-header { padding-bottom: 8px; margin-bottom: 8px; }
     .sci-display { padding: 8px 10px; margin-bottom: 8px; }
+    .sci-expr { height: 2.2em; max-height: 2.2em; }
+    .sci-readout { height: 3.2em; max-height: 3.2em; }
+    .sci-readout.is-multiline { height: 4.24em; max-height: 4.24em; }
     .sci-grid { gap: 5px; }
     .sci-grid button { padding: 7px 4px; }
     .sci-hint { display: none; }
@@ -475,7 +573,8 @@
   @media (min-width: 769px) and (max-height: 620px) {
     .sci-grid { gap: 4px; }
     .sci-grid button { padding: 4px 4px; font-size: 0.8rem; }
-    .sci-readout { font-size: 1.15rem; }
+    .sci-readout { font-size: 1.15rem; height: 2.6em; max-height: 2.6em; }
+    .sci-readout.is-multiline { height: 2.92em; max-height: 2.92em; }
     .sci-notes-wrap { min-height: 80px; }
     .sci-notes-area { min-height: 40px; }
   }
@@ -560,7 +659,7 @@
       <button class="calc-toggle-btn" onclick="toggleSciDrawer()" id="headerCalcBtn">[+] SCI-CALC</button>
     </div>
     <div class="notice-box">
-      <strong>NB:</strong> This calculator is a geodesic distance calculator. It provides an estimate based on two opposite crater rim points (or chained segments of up to 5 waypoints). Though built for Nahla, this should work on any moon. This page includes a mini scientific calculator so that you can test manual workings.
+      <strong>NB:</strong> This calculator is a geodesic distance calculator. It provides a surface distance estimate based on the two furthest opposite crater rim points (or chained segments of up to 5 waypoints).
     </div>
   </header>
 
@@ -620,6 +719,40 @@
       <li><code>Δσ° = 2 · arcsin(√a)</code> <span class="sub"> - Finds the central angle in degrees between the two points</span></li>
       <li><code>d = (Δσ° / 360°) × C</code> <span class="sub"> - Multiplies that fraction of a full circle by the circumference</span></li>
     </ol>
+
+    <details class="manual-guide">
+      <summary>WALKTHROUGH: SOLVE PÂTE SABLÉE MANUALLY IN SCI-CALC</summary>
+      <div class="manual-guide-body">
+        <p class="manual-guide-intro">
+          Open <code>[+] SCI-CALC</code> (confirm <code>MODE: DEG</code>) and chain each step using <code>ANS</code> so you don't have to write intermediate numbers down.<br>
+          <strong>Example values:</strong> <code>r = 2469 km</code> · <strong>WP1:</strong> <code>φ₁ = 39.0476</code>, <code>λ₁ = 100.8719</code> · <strong>WP2:</strong> <code>φ₂ = 39.3815</code>, <code>λ₂ = 108.2886</code>
+        </p>
+        <ol class="manual-guide-steps">
+          <li>
+            <strong>First half of <code>a</code> — <code>sin²((φ₂ − φ₁) / 2)</code>:</strong><br>
+            <span class="manual-keyseq">sin((39.3815 - 39.0476) ÷ 2)</span> → press <code>=</code> → press <code>x²</code> → press <code>=</code><br>
+            <span class="sub">Result: <code>8.490365553e-6</code> (now stored in <code>ANS</code>).</span>
+          </li>
+          <li>
+            <strong>Add the second half to get <code>a</code> — <code>+ cos(φ₁) · cos(φ₂) · sin²((λ₂ − λ₁) / 2)</code>:</strong><br>
+            Press <code>+</code> (auto-inserts <code>ANS+</code>), then enter:<br>
+            <span class="manual-keyseq">cos(39.0476) × cos(39.3815) × sin((108.2886 - 100.8719) ÷ 2) × sin((108.2886 - 100.8719) ÷ 2)</span> → press <code>=</code><br>
+            <span class="sub"><em>Tip:</em> Multiplying <code>sin(...) × sin(...)</code> here prevents <code>x²</code> from squaring the <code>ANS+</code> at the start. Result (<code>a</code>): <code>0.002519595343</code>.</span>
+          </li>
+          <li>
+            <strong>Central angle — <code>Δσ° = 2 · arcsin(√a)</code>:</strong><br>
+            <span class="manual-keyseq">2 × arcsin(√(ANS))</span> → press <code>=</code><br>
+            <span class="sub">Result (<code>Δσ°</code>): <code>5.755013483°</code> (now stored in <code>ANS</code>).</span>
+          </li>
+          <li>
+            <strong>Surface distance — <code>d = (Δσ° / 360°) × 2πr</code>:</strong><br>
+            Press <code>÷</code> (auto-inserts <code>ANS÷</code>), then enter:<br>
+            <span class="manual-keyseq">360 × 2 × π × 2469</span> → press <code>=</code><br>
+            <span class="sub">Final Result: <code>247.98</code> km (<code>247.9821258</code> km) — matching the automated <code>COMPUTE</code> output.</span>
+          </li>
+        </ol>
+      </div>
+    </details>
   </div>
 
   <!-- Persistent Symbol & Terminology Box -->
@@ -881,8 +1014,18 @@ document.addEventListener('keydown', e => {
    ========================================================= */
 let sciAngleMode = 'DEG'; // 'DEG' or 'RAD'
 let sciExpression = '';
+let sciCursor = 0;
 let sciLastAns = 0;
 let sciJustEvaluated = false;
+
+const SCI_ATOMIC_TOKENS = ['arcsin(', 'sin(', 'cos(', 'ANS', '√('];
+
+function sciEscapeHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
 
 function toggleSciDrawer() {
   const drawer = document.getElementById('sciDrawer');
@@ -905,12 +1048,74 @@ function sciToggleAngleMode() {
 }
 
 function sciUpdateDisplay(readoutOverride = null) {
-  document.getElementById('sciExpr').textContent = sciExpression || '\u00A0';
+  const exprEl = document.getElementById('sciExpr');
+  const readoutEl = document.getElementById('sciReadout');
+
+  exprEl.textContent = sciExpression || '\u00A0';
+
   if (readoutOverride !== null) {
-    document.getElementById('sciReadout').textContent = readoutOverride;
+    readoutEl.classList.toggle('is-multiline', String(readoutOverride).length > 20);
+    readoutEl.innerHTML = `${sciEscapeHtml(String(readoutOverride))}<span class="sci-caret" aria-hidden="true"></span>`;
+  } else if (!sciExpression) {
+    readoutEl.classList.remove('is-multiline');
+    readoutEl.innerHTML = `0<span class="sci-caret" aria-hidden="true"></span>`;
   } else {
-    document.getElementById('sciReadout').textContent = sciExpression || '0';
+    const pos = Math.max(0, Math.min(sciCursor, sciExpression.length));
+    const before = sciEscapeHtml(sciExpression.slice(0, pos));
+    const after = sciEscapeHtml(sciExpression.slice(pos));
+    readoutEl.classList.toggle('is-multiline', sciExpression.length > 20);
+    readoutEl.innerHTML = `${before}<span class="sci-caret" aria-hidden="true"></span>${after}`;
   }
+
+  const caretEl = readoutEl.querySelector('.sci-caret');
+  if (caretEl) {
+    const caretTop = caretEl.offsetTop;
+    const caretBottom = caretTop + 20;
+    if (caretTop < readoutEl.scrollTop) {
+      readoutEl.scrollTop = caretTop;
+    } else if (caretBottom > readoutEl.scrollTop + readoutEl.clientHeight) {
+      readoutEl.scrollTop = caretBottom - readoutEl.clientHeight;
+    }
+  }
+}
+
+function sciPrevStep(pos) {
+  if (pos <= 0) return 0;
+  const before = sciExpression.slice(0, pos);
+  for (const tok of SCI_ATOMIC_TOKENS) {
+    if (before.endsWith(tok)) {
+      return pos - tok.length;
+    }
+  }
+  return pos - 1;
+}
+
+function sciNextStep(pos) {
+  if (pos >= sciExpression.length) return sciExpression.length;
+  const after = sciExpression.slice(pos);
+  for (const tok of SCI_ATOMIC_TOKENS) {
+    if (after.startsWith(tok)) {
+      return pos + tok.length;
+    }
+  }
+  return pos + 1;
+}
+
+function sciMoveCursor(dir) {
+  if (sciJustEvaluated) {
+    sciJustEvaluated = false;
+    sciCursor = sciExpression.length;
+  }
+  if (dir === 'home') {
+    sciCursor = 0;
+  } else if (dir === 'end') {
+    sciCursor = sciExpression.length;
+  } else if (dir < 0) {
+    sciCursor = sciPrevStep(sciCursor);
+  } else if (dir > 0) {
+    sciCursor = sciNextStep(sciCursor);
+  }
+  sciUpdateDisplay();
 }
 
 function sciInsert(token) {
@@ -921,9 +1126,12 @@ function sciInsert(token) {
     } else {
       sciExpression = token;
     }
+    sciCursor = sciExpression.length;
     sciJustEvaluated = false;
   } else {
-    sciExpression += token;
+    const pos = Math.max(0, Math.min(sciCursor, sciExpression.length));
+    sciExpression = sciExpression.slice(0, pos) + token + sciExpression.slice(pos);
+    sciCursor = pos + token.length;
   }
   sciUpdateDisplay();
 }
@@ -936,30 +1144,40 @@ function sciSquare() {
   } else {
     sciExpression = `(${sciExpression})²`;
   }
+  sciCursor = sciExpression.length;
   sciUpdateDisplay();
 }
 
 function sciBackspace() {
   if (sciJustEvaluated) {
     sciJustEvaluated = false;
+    sciCursor = sciExpression.length;
     sciUpdateDisplay();
     return;
   }
-  // Remove multi-character tokens cleanly
-  const multiTokens = ['arcsin(', 'sin(', 'cos(', 'ANS', '√(', ')²'];
-  for (const t of multiTokens) {
-    if (sciExpression.endsWith(t)) {
-      sciExpression = sciExpression.slice(0, -t.length);
-      sciUpdateDisplay();
-      return;
-    }
+  if (sciCursor <= 0) return;
+  const prev = sciPrevStep(sciCursor);
+  sciExpression = sciExpression.slice(0, prev) + sciExpression.slice(sciCursor);
+  sciCursor = prev;
+  sciUpdateDisplay();
+}
+
+function sciDeleteForward() {
+  if (sciJustEvaluated) {
+    sciJustEvaluated = false;
+    sciCursor = sciExpression.length;
+    sciUpdateDisplay();
+    return;
   }
-  sciExpression = sciExpression.slice(0, -1);
+  if (sciCursor >= sciExpression.length) return;
+  const next = sciNextStep(sciCursor);
+  sciExpression = sciExpression.slice(0, sciCursor) + sciExpression.slice(next);
   sciUpdateDisplay();
 }
 
 function sciClear() {
   sciExpression = '';
+  sciCursor = 0;
   sciJustEvaluated = false;
   sciUpdateDisplay('0');
 }
@@ -1015,6 +1233,7 @@ function sciEvaluate() {
     const cleanResult = Math.abs(result) < 1e-12 ? 0 : Number(result.toPrecision(10));
     sciLastAns = cleanResult;
     sciExpression = balancedExpr;
+    sciCursor = balancedExpr.length;
     sciJustEvaluated = true;
     sciUpdateDisplay(String(cleanResult));
   } catch (err) {
@@ -1042,10 +1261,6 @@ function sciCopyResult(e) {
 /* =========================================================
    KEYBOARD INPUT & PASTE INTO CALCULATOR DISPLAY (PHONE & DESKTOP)
    ========================================================= */
-/**
- * Focuses the hidden native text input inside the display so both
- * desktop physical keyboards and mobile virtual keyboards can type directly.
- */
 function sciFocusKeyboard(e) {
   if (e) e.stopPropagation();
   const keyInput = document.getElementById('sciKeyInput');
@@ -1054,10 +1269,6 @@ function sciFocusKeyboard(e) {
   }
 }
 
-/**
- * Processes single keystrokes or multi-character mobile swipe/typed chunks
- * into calculator tokens.
- */
 function sciHandleTypedText(raw) {
   if (!raw) return;
 
@@ -1112,7 +1323,19 @@ sciKeyInputEl.addEventListener('input', e => {
 });
 
 sciKeyInputEl.addEventListener('keydown', e => {
-  if (e.key === 'Enter' || e.key === '=' || e.keyCode === 13) {
+  if (e.key === 'ArrowLeft') {
+    e.preventDefault();
+    sciMoveCursor(-1);
+  } else if (e.key === 'ArrowRight') {
+    e.preventDefault();
+    sciMoveCursor(1);
+  } else if (e.key === 'Home') {
+    e.preventDefault();
+    sciMoveCursor('home');
+  } else if (e.key === 'End') {
+    e.preventDefault();
+    sciMoveCursor('end');
+  } else if (e.key === 'Enter' || e.key === '=' || e.keyCode === 13) {
     e.preventDefault();
     sciEvaluate();
   } else if (e.key === 'Backspace' || e.keyCode === 8) {
@@ -1120,11 +1343,11 @@ sciKeyInputEl.addEventListener('keydown', e => {
     sciBackspace();
   } else if (e.key === 'Delete' || e.keyCode === 46) {
     e.preventDefault();
-    sciClear();
+    sciDeleteForward();
   }
 });
 
-// Desktop fallback: typing numbers/operators while the drawer is open works even before clicking the display
+// Desktop fallback: typing numbers/operators/arrows while the drawer is open works even before clicking the display
 document.addEventListener('keydown', e => {
   const drawer = document.getElementById('sciDrawer');
   if (!drawer.classList.contains('open')) return;
@@ -1135,7 +1358,19 @@ document.addEventListener('keydown', e => {
   const tag = (target && target.tagName) || '';
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) return;
 
-  if (e.key === 'Enter' || e.key === '=') {
+  if (e.key === 'ArrowLeft') {
+    e.preventDefault();
+    sciMoveCursor(-1);
+  } else if (e.key === 'ArrowRight') {
+    e.preventDefault();
+    sciMoveCursor(1);
+  } else if (e.key === 'Home') {
+    e.preventDefault();
+    sciMoveCursor('home');
+  } else if (e.key === 'End') {
+    e.preventDefault();
+    sciMoveCursor('end');
+  } else if (e.key === 'Enter' || e.key === '=') {
     e.preventDefault();
     sciEvaluate();
   } else if (e.key === 'Backspace') {
@@ -1143,7 +1378,7 @@ document.addEventListener('keydown', e => {
     sciBackspace();
   } else if (e.key === 'Delete') {
     e.preventDefault();
-    sciClear();
+    sciDeleteForward();
   } else if (e.key.length === 1 && /[0-9.+\-*/xX()^pPsScCaArRπ√²]/.test(e.key)) {
     e.preventDefault();
     sciHandleTypedText(e.key);
@@ -1174,7 +1409,7 @@ function sciParsePasted(text) {
     else if (low === '*' || low === 'x') tok = '×';
     else if (tok === '/') tok = '÷';
     else if (tok === '\u2212' || tok === '\u2013') tok = '-';
-    else if (/^[a-z]/i.test(tok) && tok !== 'ANS') tok = low;   // sin( cos( arcsin( and exponent numbers like 1e-7
+    else if (/^[a-z]/i.test(tok) && tok !== 'ANS') tok = low;
     out += tok;
   }
   return out;
@@ -1189,12 +1424,15 @@ function sciPasteText(text) {
     return;
   }
   if (parsed === '') return;
-  // Pasted text always starts fresh after a result, so a negative value like -39.5 isn't read as ANS-39.5
   if (sciJustEvaluated) {
-    sciExpression = '';
+    sciExpression = parsed;
+    sciCursor = sciExpression.length;
     sciJustEvaluated = false;
+  } else {
+    const pos = Math.max(0, Math.min(sciCursor, sciExpression.length));
+    sciExpression = sciExpression.slice(0, pos) + parsed + sciExpression.slice(pos);
+    sciCursor = pos + parsed.length;
   }
-  sciExpression += parsed;
   sciUpdateDisplay();
 }
 
