@@ -2359,6 +2359,45 @@
                 onInteract: (api) => api.openCartridgeModal()
             });
 
+            // Far-Right Portal: Prep Worlds & Expansion Cartridges Warp Gate
+            entities.push({
+                id: 'hub_bonus_gate',
+                type: 'bonus_gate',
+                x: 22.5,
+                y: 10.5,
+                radius: 1.7,
+                label: () => {
+                    const extras = Engine.getExtraWorlds();
+                    if (extras.length === 0) return 'Bonus Gate (Drop Prep / Expansion .JS)';
+                    if (extras.length === 1) {
+                        const w = extras[0];
+                        return `${SaveSystem.isComplete(w.id) ? 'Replay' : 'Warp to'} ${w.title || w.id}`;
+                    }
+                    return `Bonus Gate (${extras.length} Prep / Expansion Worlds)`;
+                },
+                onInteract: (api) => {
+                    const extras = Engine.getExtraWorlds();
+                    if (extras.length === 0) {
+                        api.playSfx('select');
+                        api.startDialogue([
+                            {
+                                speaker: 'MILEY NAV-AI',
+                                portrait: 'miley',
+                                text: 'This is the Expansion Warp Gate! Drop in any extra Prep World or DLC .JS cartridge and it will automatically link right here without touching Worlds 1–5.',
+                                choices: [
+                                    { label: 'Open Cartridge Bay', action: () => api.openCartridgeModal() },
+                                    { label: 'Got It', action: () => {} }
+                                ]
+                            }
+                        ]);
+                    } else if (extras.length === 1) {
+                        api.loadWorld(extras[0].id);
+                    } else {
+                        Engine.openBonusGateModal();
+                    }
+                }
+            });
+
             let thrusterEmitTimer = 0;
 
             return {
@@ -2897,6 +2936,11 @@
             /* ---------------------------------------------------------------------
                CARTRIDGE REGISTRATION & LOADING API
                --------------------------------------------------------------------- */
+            getExtraWorlds() {
+                const coreIds = new Set(WORLD_SLOTS.map(s => s.id));
+                return Array.from(this.worlds.values()).filter(w => w && w.id !== 'hub' && !coreIds.has(w.id));
+            },
+
             registerWorld(worldDef, options = {}) {
                 if (!worldDef || !worldDef.id) {
                     this.notify('Invalid cartridge: missing world id.', '#ff2547');
@@ -2908,9 +2952,10 @@
                 if (!options.silent) {
                     SoundFX.play('cartridge');
                     this.notify(`Cartridge Docked: ${worldDef.title || worldDef.id}`, worldDef.accentColor || '#00f5d4');
-                    // Burst particles at the corresponding Hub Warp Pad if currently in Hub
+                    // Burst particles at the corresponding Hub Warp Pad (or Bonus Gate for extra cartridges)
                     if (this.currentWorld && this.currentWorld.id === 'hub') {
-                        const pad = this.currentWorld.entities.find(e => e.worldId === worldDef.id);
+                        const pad = this.currentWorld.entities.find(e => e.worldId === worldDef.id)
+                            || this.currentWorld.entities.find(e => e.id === 'hub_bonus_gate');
                         if (pad) {
                             this.spawnParticles(pad.x * TILE_SIZE, pad.y * TILE_SIZE, worldDef.accentColor || '#00f5d4', 28);
                         }
@@ -3208,6 +3253,35 @@
                     `;
                 }).join('');
 
+                // Include any completed Prep Worlds / Expansion Packs as bonus Codex cards
+                const coreIds = new Set(WORLD_SLOTS.map(s => s.id));
+                const extraCompletedEntries = Object.entries(SaveSystem.data.completedWorlds || {})
+                    .filter(([id]) => !coreIds.has(id));
+                const extraCodexHtml = extraCompletedEntries.length ? `
+                    <div style="margin-top:4px; font-family:var(--font-pixel); font-size:9px; color:#c77dff; letter-spacing:0.08em;">
+                        PREP &amp; EXPANSION FIELD NOTES (${extraCompletedEntries.length})
+                    </div>
+                    <div class="slot-grid">
+                        ${extraCompletedEntries.map(([id, saved]) => {
+                            const w = this.worlds.get(id);
+                            const col = (w && w.accentColor) || '#c77dff';
+                            const tag = (w && w.category) ? String(w.category).toUpperCase() : 'BONUS';
+                            return `
+                                <div class="slot-card complete" style="border-color:${col}88;">
+                                    <div class="slot-top">
+                                        <span class="slot-tag" style="color:${col};">${tag}</span>
+                                        <span class="status-chip status-done">&#10003; CLEARED</span>
+                                    </div>
+                                    <div style="font-weight:700; font-size:14px;">${(w && w.title) || id}</div>
+                                    <div style="font-size:13px; color:var(--text-dim); line-height:1.45;">
+                                        ${saved.summary || 'Bonus cartridge completed!'}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                ` : '';
+
                 this.openModal({
                     title: `HAVERSINE FORMULA CODEX (${doneCount}/5)`,
                     html: `
@@ -3233,7 +3307,46 @@
                             </div>
                         </div>
                         <div class="slot-grid">${cardsHtml}</div>
+                        ${extraCodexHtml}
                     `
+                });
+            },
+
+            // Quick launcher modal when 2+ Prep / Expansion worlds are docked at the Bonus Gate
+            openBonusGateModal() {
+                SoundFX.play('select');
+                const extras = this.getExtraWorlds();
+                const cardsHtml = extras.map(w => {
+                    const done = SaveSystem.isComplete(w.id);
+                    const col = w.accentColor || '#c77dff';
+                    const tag = w.category ? String(w.category).toUpperCase() : 'EXPANSION';
+                    return `
+                        <div class="slot-card ${done ? 'complete' : 'loaded'}" style="border-color:${col}88;">
+                            <div class="slot-top">
+                                <span class="slot-tag" style="color:${col};">${tag}</span>
+                                <span class="status-chip ${done ? 'status-done' : 'status-ready'}">
+                                    ${done ? 'COMPLETED' : 'READY'}
+                                </span>
+                            </div>
+                            <div style="font-weight:700; font-size:14px;">${w.title || w.id}</div>
+                            <div style="font-size:12px; color:var(--text-dim);">${w.subtitle || 'Bonus lunar cartridge'}</div>
+                            <div style="margin-top:4px;">
+                                <button class="cyber-btn small magenta launch-extra-btn" data-world="${w.id}">&#9654; WARP IN</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                this.openModal({
+                    title: `BONUS WARP GATE // PREP & EXPANSIONS (${extras.length})`,
+                    html: `<div class="slot-grid">${cardsHtml}</div>`,
+                    onMount: (root) => {
+                        root.querySelectorAll('.launch-extra-btn').forEach(btn => {
+                            btn.addEventListener('click', () => {
+                                this.loadWorld(btn.getAttribute('data-world'));
+                            });
+                        });
+                    }
                 });
             },
 
@@ -3269,6 +3382,36 @@
                     `;
                 }).join('');
 
+                // Auto-discovered Prep Worlds & Expansion Cartridges (any non-core world ID)
+                const extraWorlds = this.getExtraWorlds();
+                const extrasHtml = extraWorlds.length
+                    ? `<div class="slot-grid">${extraWorlds.map(w => {
+                        const done = SaveSystem.isComplete(w.id);
+                        const col = w.accentColor || '#c77dff';
+                        const tag = w.category ? String(w.category).toUpperCase() : 'EXPANSION';
+                        return `
+                            <div class="slot-card ${done ? 'complete' : 'loaded'}" style="border-color:${col}88;">
+                                <div class="slot-top">
+                                    <span class="slot-tag" style="color:${col};">${tag}</span>
+                                    <span class="status-chip ${done ? 'status-done' : 'status-ready'}">
+                                        ${done ? 'COMPLETED' : 'DOCKED'}
+                                    </span>
+                                </div>
+                                <div style="font-weight:700; font-size:14px;">${w.title || w.id}</div>
+                                <div style="font-size:12px; color:var(--text-dim);">${w.subtitle || `ID: ${w.id}`}</div>
+                                <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap;">
+                                    <button class="cyber-btn small magenta launch-world-btn" data-world="${w.id}">&#9654; WARP IN</button>
+                                    <button class="cyber-btn small toggle-done-btn" data-world="${w.id}" title="Test Hub persistence toggle">
+                                        ${done ? '&#8634; UNMARK' : '&#10003; TEST CLEAR'}
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}</div>`
+                    : `<div style="padding:11px 14px; border-radius:12px; background:rgba(199,125,255,0.06); border:1px dashed rgba(199,125,255,0.38); font-size:12px; color:var(--text-dim);">
+                        No Prep or Expansion cartridges docked yet. Drop in any extra <code>.js</code> world file and it will appear right here and activate the glowing <strong style="color:#c77dff;">BONUS</strong> Warp Gate in Miley's Dock!
+                    </div>`;
+
                 this.openModal({
                     title: "MILEY'S CARTRIDGE BAY & HUB SAVE MEMORY",
                     html: `
@@ -3284,6 +3427,13 @@
                         </div>
 
                         <div class="slot-grid">${slotsHtml}</div>
+
+                        <div style="display:flex; flex-direction:column; gap:8px;">
+                            <div style="font-family:var(--font-pixel); font-size:9px; color:#c77dff; letter-spacing:0.08em;">
+                                PREP WORLDS &amp; EXPANSION PACKS (${extraWorlds.length})
+                            </div>
+                            ${extrasHtml}
+                        </div>
 
                         <details style="border:1px solid rgba(255,255,255,0.1); border-radius:14px; padding:12px 14px; background:rgba(255,255,255,0.02);">
                             <summary style="cursor:pointer; font-weight:700; font-size:13px; color:var(--neon-amber);">
@@ -4229,6 +4379,11 @@
                     return;
                 }
 
+                if (ent.type === 'bonus_gate') {
+                    this.renderBonusGate(ctx, cx, cy, isNear);
+                    return;
+                }
+
                 if (ent.sprite === 'yaz') {
                     const bob = Math.floor(this.time * 2.4) % 2 === 0 ? 0 : -1;
                     const blinking = (this.time % 3.8) > 3.62;
@@ -4312,6 +4467,38 @@
                 // Floating pixel code badge
                 const floatY = cy - 15 + (frame === 0 ? 0 : -1);
                 this.drawPixelTag(ctx, done ? `*${slotMeta.code}*` : slotMeta.code, cx, floatY, col);
+            },
+
+            renderBonusGate(ctx, cx, cy, isNear) {
+                const extras = this.getExtraWorlds();
+                const hasExtras = extras.length > 0;
+                const allDone = hasExtras && extras.every(w => SaveSystem.isComplete(w.id));
+                const col = allDone ? '#ffb000' : hasExtras ? '#c77dff' : '#7b5ea7';
+                const frame = Math.floor(this.time * 5) % 2;
+
+                const fillCol = allDone
+                    ? 'rgba(255, 176, 0, 0.22)'
+                    : hasExtras
+                        ? 'rgba(199, 125, 255, 0.22)'
+                        : 'rgba(123, 94, 167, 0.10)';
+                PixelArt.drawPixelEllipse(ctx, cx, cy, 14, 9, fillCol, isNear ? '#ffffff' : col, !hasExtras);
+
+                if (hasExtras) {
+                    PixelArt.drawPixelEllipse(ctx, cx, cy, 8 + frame, 5 + frame, col);
+                    PixelArt.drawPixelEllipse(ctx, cx, cy, 3, 2, '#00f5d4');
+                    const ang = this.time * 2.8;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(cx + Math.round(Math.cos(ang) * 11), cy + Math.round(Math.sin(ang) * 6), 2, 2);
+                } else {
+                    // Subtle '+' icon indicating expandable cartridge slot
+                    ctx.fillStyle = col;
+                    ctx.fillRect(cx - 2, cy, 5, 1);
+                    ctx.fillRect(cx, cy - 2, 1, 5);
+                }
+
+                const floatY = cy - 15 + (frame === 0 ? 0 : -1);
+                const tag = !hasExtras ? 'BONUS' : (extras.length === 1 ? 'EXTRA' : `EXTRA ${extras.length}`);
+                this.drawPixelTag(ctx, allDone ? `*${tag}*` : tag, cx, floatY, col);
             },
 
             renderZell(ctx) {
