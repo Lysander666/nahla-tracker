@@ -1,0 +1,4154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HAVERSINE WORLD // Lunar Engine v1.0</title>
+
+    <!-- Crisp retro pixel header font + legible modern cyber UI font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================================================
+           THEME TOKENS — DARK NEON CYBER SPACE PALETTE
+           ========================================================================= */
+        :root {
+            --bg-void: #06050d;
+            --bg-panel: rgba(12, 10, 24, 0.90);
+            --bg-panel-solid: #0e0b1c;
+            --bg-elevated: rgba(24, 18, 44, 0.92);
+            --neon-cyan: #00f5d4;
+            --neon-magenta: #ff2a85;
+            --neon-pink: #ff4fa3;
+            --neon-amber: #ffb000;
+            --neon-crimson: #ff2547;
+            --text-main: #f5f2ff;
+            --text-dim: #9c92bc;
+            --border-subtle: rgba(0, 245, 212, 0.28);
+            --glow-cyan: 0 0 14px rgba(0, 245, 212, 0.45);
+            --glow-magenta: 0 0 14px rgba(255, 42, 133, 0.48);
+            --glow-amber: 0 0 14px rgba(255, 176, 0, 0.45);
+            --font-pixel: 'Press Start 2P', monospace;
+            --font-ui: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg-void);
+            color: var(--text-main);
+            font-family: var(--font-ui);
+        }
+
+        /* =========================================================================
+           MAIN GAME STAGE & CANVAS
+           ========================================================================= */
+        #game-shell {
+            position: relative;
+            width: 100vw;
+            height: 100dvh;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 35%, #160d2b 0%, #090714 55%, #040308 100%);
+        }
+
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            cursor: pointer;
+        }
+
+        /* Subtle CRT / cyber scanline shimmer */
+        .scanline-overlay {
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(255, 255, 255, 0) 0px,
+                rgba(255, 255, 255, 0) 2px,
+                rgba(0, 0, 0, 0.16) 3px
+            );
+            opacity: 0.42;
+            z-index: 5;
+        }
+
+        /* Drag-and-drop cartridge overlay */
+        #drop-zone-overlay {
+            position: absolute;
+            inset: 14px;
+            z-index: 90;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 14px;
+            border: 3px dashed var(--neon-cyan);
+            border-radius: 20px;
+            background: rgba(8, 6, 20, 0.88);
+            backdrop-filter: blur(8px);
+            box-shadow: inset 0 0 40px rgba(0, 245, 212, 0.25);
+            pointer-events: none;
+        }
+        #drop-zone-overlay.active {
+            display: flex;
+        }
+
+        /* =========================================================================
+           TOP HUD BAR
+           ========================================================================= */
+        #top-hud {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            z-index: 20;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            pointer-events: none;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            pointer-events: auto;
+        }
+
+        .hud-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 14px;
+            border-radius: 14px;
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        }
+
+        .world-title-badge {
+            font-family: var(--font-pixel);
+            font-size: 10px;
+            letter-spacing: 0.06em;
+            color: var(--neon-cyan);
+            text-shadow: var(--glow-cyan);
+        }
+
+        .world-sub-badge {
+            font-size: 12px;
+            color: var(--text-dim);
+            font-weight: 500;
+        }
+
+        /* Mini 5-pip Haversine mastery tracker */
+        .mastery-pips {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pip {
+            width: 24px;
+            height: 22px;
+            border-radius: 7px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.04);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-pixel);
+            font-size: 7px;
+            color: var(--text-dim);
+            transition: all 0.25s ease;
+            cursor: pointer;
+        }
+        .pip.loaded {
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+            background: rgba(0, 245, 212, 0.12);
+        }
+        .pip.done {
+            border-color: var(--neon-amber);
+            color: #0b0816;
+            background: linear-gradient(135deg, var(--neon-amber), #ff6b00);
+            box-shadow: var(--glow-amber);
+        }
+
+        /* =========================================================================
+           CYBER BUTTONS
+           ========================================================================= */
+        .cyber-btn {
+            appearance: none;
+            border: 1px solid rgba(0, 245, 212, 0.4);
+            background: linear-gradient(180deg, rgba(24, 18, 46, 0.94), rgba(11, 8, 24, 0.96));
+            color: var(--text-main);
+            font-family: var(--font-ui);
+            font-weight: 700;
+            font-size: 12px;
+            letter-spacing: 0.04em;
+            padding: 9px 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: transform 0.12s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        }
+        .cyber-btn:hover {
+            transform: translateY(-1px);
+            border-color: var(--neon-cyan);
+            box-shadow: var(--glow-cyan);
+        }
+        .cyber-btn:active {
+            transform: translateY(1px) scale(0.98);
+        }
+        .cyber-btn.magenta {
+            border-color: rgba(255, 42, 133, 0.55);
+            background: linear-gradient(135deg, rgba(255, 42, 133, 0.22), rgba(20, 10, 34, 0.95));
+        }
+        .cyber-btn.magenta:hover {
+            border-color: var(--neon-magenta);
+            box-shadow: var(--glow-magenta);
+        }
+        .cyber-btn.amber {
+            border-color: rgba(255, 176, 0, 0.55);
+            background: linear-gradient(135deg, rgba(255, 176, 0, 0.20), rgba(26, 14, 18, 0.95));
+            color: #ffe3a3;
+        }
+        .cyber-btn.amber:hover {
+            border-color: var(--neon-amber);
+            box-shadow: var(--glow-amber);
+        }
+        .cyber-btn.crimson {
+            border-color: rgba(255, 37, 71, 0.55);
+            background: linear-gradient(135deg, rgba(255, 37, 71, 0.22), rgba(24, 9, 18, 0.95));
+            color: #ffc2cc;
+        }
+        .cyber-btn.crimson:hover {
+            border-color: var(--neon-crimson);
+            box-shadow: 0 0 14px rgba(255, 37, 71, 0.5);
+        }
+        .cyber-btn.small {
+            padding: 6px 10px;
+            font-size: 11px;
+            border-radius: 10px;
+        }
+        .cyber-btn.active-opt {
+            border-color: var(--neon-cyan);
+            background: linear-gradient(135deg, rgba(0, 245, 212, 0.28), rgba(14, 24, 38, 0.96));
+            color: #ffffff;
+            box-shadow: var(--glow-cyan);
+        }
+
+        /* Menu Modal Layout */
+        .menu-section {
+            padding: 14px 16px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .menu-section-title {
+            font-family: var(--font-pixel);
+            font-size: 9px;
+            letter-spacing: 0.08em;
+            color: var(--neon-amber);
+        }
+        .menu-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .menu-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+        .menu-sublabel {
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+        .menu-btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        /* =========================================================================
+           INTERACTION PROMPT PILL (BOTTOM CENTER ABOVE CONTROLS)
+           ========================================================================= */
+        #interact-prompt {
+            position: absolute;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(16px);
+            z-index: 22;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.18s ease, transform 0.18s ease;
+        }
+        #interact-prompt.visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+            pointer-events: auto;
+        }
+        #interact-prompt-btn {
+            border: 1.5px solid var(--neon-cyan);
+            background: rgba(12, 10, 28, 0.94);
+            color: var(--text-main);
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(0, 245, 212, 0.35), 0 8px 24px rgba(0, 0, 0, 0.6);
+        }
+        .keycap {
+            font-family: var(--font-pixel);
+            font-size: 8px;
+            padding: 5px 7px;
+            border-radius: 6px;
+            background: var(--neon-cyan);
+            color: #080612;
+        }
+
+        /* =========================================================================
+           CLICK-THROUGH ON-SCREEN DIALOGUE BOX
+           ========================================================================= */
+        #dialogue-overlay {
+            position: absolute;
+            left: 50%;
+            bottom: 18px;
+            transform: translateX(-50%);
+            width: min(760px, calc(100vw - 24px));
+            z-index: 40;
+            display: none;
+            animation: slideUpPop 0.2s ease-out;
+        }
+        #dialogue-overlay.open {
+            display: block;
+        }
+
+        @keyframes slideUpPop {
+            from { opacity: 0; transform: translateX(-50%) translateY(16px); }
+            to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+
+        .dialogue-card {
+            position: relative;
+            display: flex;
+            gap: 16px;
+            align-items: stretch;
+            padding: 16px;
+            border-radius: 6px;
+            background: linear-gradient(160deg, rgba(16, 12, 34, 0.97), rgba(9, 7, 20, 0.99));
+            border: 3px solid var(--neon-magenta);
+            box-shadow:
+                0 0 0 2px #06050d,
+                0 0 28px rgba(255, 42, 133, 0.34),
+                0 16px 40px rgba(0, 0, 0, 0.78);
+            cursor: pointer;
+        }
+
+        .dialogue-portrait-frame {
+            flex-shrink: 0;
+            width: 100px;
+            height: 100px;
+            border-radius: 4px;
+            background: radial-gradient(circle at 50% 42%, #2c174f, #0b0718);
+            border: 3px solid rgba(255, 255, 255, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.78);
+        }
+
+        #dialogue-portrait-canvas {
+            width: 96px;
+            height: 96px;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .dialogue-body {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .dialogue-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        #dialogue-speaker {
+            font-family: var(--font-pixel);
+            font-size: 11px;
+            letter-spacing: 0.06em;
+            color: var(--neon-amber);
+            text-shadow: var(--glow-amber);
+        }
+
+        #dialogue-counter {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-weight: 600;
+        }
+
+        .dialogue-header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .dialogue-close-btn {
+            appearance: none;
+            border: 1.5px solid rgba(255, 42, 133, 0.6);
+            background: rgba(255, 37, 71, 0.16);
+            color: #ffc2d4;
+            font-family: var(--font-pixel);
+            font-size: 9px;
+            line-height: 1;
+            width: 26px;
+            height: 26px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+        }
+        .dialogue-close-btn:hover {
+            background: rgba(255, 37, 71, 0.35);
+            border-color: var(--neon-crimson);
+            color: #ffffff;
+            box-shadow: 0 0 12px rgba(255, 37, 71, 0.55);
+            transform: scale(1.06);
+        }
+        .dialogue-close-btn:active {
+            transform: scale(0.95);
+        }
+
+        #dialogue-text {
+            font-size: 15px;
+            line-height: 1.5;
+            color: var(--text-main);
+            min-height: 46px;
+        }
+
+        .dialogue-choices {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .dialogue-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+            font-size: 11px;
+            color: var(--neon-cyan);
+            font-weight: 600;
+        }
+
+        .blink-caret {
+            display: inline-block;
+            animation: blink 0.9s infinite;
+        }
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0.15; }
+        }
+
+        /* =========================================================================
+           MODALS (CARTRIDGE BAY, HAVERSINE CODEX, WORLD LABS)
+           ========================================================================= */
+        #modal-backdrop {
+            position: absolute;
+            inset: 0;
+            z-index: 60;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(5, 4, 12, 0.78);
+            backdrop-filter: blur(8px);
+        }
+        #modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-window {
+            width: min(820px, 100%);
+            max-height: min(88dvh, 760px);
+            display: flex;
+            flex-direction: column;
+            border-radius: 20px;
+            background: linear-gradient(180deg, #130e29 0%, #0b0818 100%);
+            border: 1.5px solid rgba(0, 245, 212, 0.45);
+            box-shadow: 0 0 40px rgba(0, 245, 212, 0.18), 0 24px 60px rgba(0, 0, 0, 0.78);
+            overflow: hidden;
+            animation: modalPop 0.18s ease-out;
+        }
+
+        @keyframes modalPop {
+            from { opacity: 0; transform: scale(0.96) translateY(8px); }
+            to   { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .modal-title {
+            font-family: var(--font-pixel);
+            font-size: 12px;
+            color: var(--neon-cyan);
+            text-shadow: var(--glow-cyan);
+            line-height: 1.5;
+        }
+
+        .modal-content {
+            padding: 20px;
+            overflow-y: auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Cartridge Slot Cards */
+        .slot-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+        }
+
+        .slot-card {
+            padding: 14px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: border-color 0.2s ease, transform 0.15s ease;
+        }
+        .slot-card.loaded {
+            border-color: rgba(0, 245, 212, 0.45);
+            background: rgba(0, 245, 212, 0.05);
+        }
+        .slot-card.complete {
+            border-color: rgba(255, 176, 0, 0.65);
+            background: rgba(255, 176, 0, 0.08);
+        }
+
+        .slot-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .slot-tag {
+            font-family: var(--font-pixel);
+            font-size: 9px;
+            padding: 4px 8px;
+            border-radius: 7px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .status-chip {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            padding: 3px 8px;
+            border-radius: 999px;
+            text-transform: uppercase;
+        }
+        .status-empty { background: rgba(255, 37, 71, 0.16); color: #ff758f; }
+        .status-ready { background: rgba(0, 245, 212, 0.16); color: var(--neon-cyan); }
+        .status-done  { background: rgba(255, 176, 0, 0.22); color: var(--neon-amber); }
+
+        /* Formula Codex Display */
+        .formula-banner {
+            padding: 18px;
+            border-radius: 16px;
+            background: radial-gradient(circle at 50% 0%, rgba(255, 42, 133, 0.14), rgba(10, 8, 22, 0.95));
+            border: 1px solid rgba(255, 42, 133, 0.35);
+            text-align: center;
+        }
+
+        .formula-equation {
+            font-size: clamp(14px, 2.5vw, 20px);
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            line-height: 1.8;
+            word-break: break-word;
+        }
+
+        .f-token {
+            display: inline-block;
+            padding: 2px 7px;
+            margin: 2px;
+            border-radius: 8px;
+            border: 1px dashed rgba(255, 255, 255, 0.22);
+            color: var(--text-dim);
+            background: rgba(255, 255, 255, 0.04);
+            transition: all 0.25s ease;
+        }
+        .f-token.unlocked {
+            border-style: solid;
+            color: #fff;
+            text-shadow: 0 0 10px currentColor;
+        }
+
+        textarea.code-input {
+            width: 100%;
+            min-height: 110px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 245, 212, 0.3);
+            background: rgba(6, 5, 14, 0.9);
+            color: var(--neon-cyan);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12px;
+            padding: 12px;
+            resize: vertical;
+            outline: none;
+        }
+        textarea.code-input:focus {
+            border-color: var(--neon-magenta);
+        }
+
+        /* =========================================================================
+           TOAST NOTIFICATIONS & WARP TRANSITION
+           ========================================================================= */
+        #toast-stack {
+            position: absolute;
+            top: 70px;
+            right: 16px;
+            z-index: 80;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+            max-width: min(340px, calc(100vw - 32px));
+        }
+
+        .toast-item {
+            padding: 11px 15px;
+            border-radius: 12px;
+            background: rgba(14, 11, 30, 0.95);
+            border-left: 4px solid var(--neon-cyan);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+            font-size: 13px;
+            font-weight: 600;
+            animation: toastIn 0.22s ease-out;
+        }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(18px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+
+        #warp-flash {
+            position: absolute;
+            inset: 0;
+            z-index: 75;
+            pointer-events: none;
+            opacity: 0;
+            background: radial-gradient(circle, rgba(255, 79, 163, 0.95), rgba(0, 245, 212, 0.85), #06050d);
+            transition: opacity 0.28s ease;
+        }
+        #warp-flash.active {
+            opacity: 1;
+        }
+
+        /* =========================================================================
+           TOUCH CONTROLS (SHOWN ON COARSE POINTERS OR WHEN TOGGLED)
+           ========================================================================= */
+        #touch-controls {
+            position: absolute;
+            bottom: 18px;
+            left: 16px;
+            right: 16px;
+            z-index: 25;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-end;
+            pointer-events: none;
+        }
+        #touch-controls.active {
+            display: flex;
+        }
+
+        .dpad {
+            pointer-events: auto;
+            display: grid;
+            grid-template-columns: repeat(3, 46px);
+            grid-template-rows: repeat(3, 46px);
+            gap: 6px;
+        }
+
+        .pad-btn {
+            border-radius: 12px;
+            border: 1.5px solid rgba(0, 245, 212, 0.45);
+            background: rgba(14, 11, 28, 0.78);
+            color: var(--neon-cyan);
+            font-weight: 700;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(6px);
+        }
+        .pad-btn:active, .pad-btn.pressed {
+            background: rgba(0, 245, 212, 0.3);
+            transform: scale(0.95);
+        }
+
+        .action-touch-btn {
+            pointer-events: auto;
+            width: 68px;
+            height: 68px;
+            border-radius: 999px;
+            border: 2px solid var(--neon-magenta);
+            background: radial-gradient(circle at 35% 30%, rgba(255, 42, 133, 0.48), rgba(18, 10, 32, 0.88));
+            color: #fff;
+            font-family: var(--font-pixel);
+            font-size: 9px;
+            box-shadow: var(--glow-magenta);
+        }
+
+        /* Controls hint bottom-left on desktop */
+        #controls-hint {
+            position: absolute;
+            bottom: 14px;
+            left: 14px;
+            z-index: 15;
+            font-size: 11px;
+            color: var(--text-dim);
+            background: rgba(10, 8, 22, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 6px 11px;
+            border-radius: 10px;
+            pointer-events: none;
+        }
+
+        /* =========================================================================
+           HAVERSINE WORLD LOGO & TITLE OVERLAY MODAL
+           ========================================================================= */
+        #title-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 55;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: radial-gradient(circle at 50% 42%, rgba(28, 12, 54, 0.74), rgba(5, 4, 13, 0.88));
+            backdrop-filter: blur(6px);
+        }
+        #title-overlay.open {
+            display: flex;
+            animation: titleFadeIn 0.25s ease-out;
+        }
+        @keyframes titleFadeIn {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+        }
+
+        .title-modal-card {
+            position: relative;
+            width: min(560px, 100%);
+            max-height: 92dvh;
+            overflow-y: auto;
+            padding: 24px 22px 20px;
+            border-radius: 22px;
+            background: linear-gradient(165deg, rgba(18, 12, 38, 0.96) 0%, rgba(9, 7, 22, 0.98) 100%);
+            border: 2px solid var(--neon-magenta);
+            box-shadow:
+                0 0 0 1px rgba(0, 245, 212, 0.35),
+                0 0 42px rgba(255, 42, 133, 0.32),
+                0 24px 64px rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 14px;
+            animation: modalPop 0.22s ease-out;
+        }
+
+        .hw-logo-wrap {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            justify-content: center;
+        }
+        .hw-logo-svg {
+            width: 100%;
+            height: auto;
+            display: block;
+            filter: drop-shadow(0 0 14px rgba(255, 42, 133, 0.38));
+        }
+
+        .title-tagline {
+            font-size: 13px;
+            color: var(--text-dim);
+            line-height: 1.5;
+            max-width: 440px;
+        }
+
+        .title-cast-strip {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 10px 16px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(0, 245, 212, 0.22);
+        }
+
+        .cast-badge {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .cast-canvas {
+            width: 52px;
+            height: 52px;
+            border-radius: 10px;
+            background: radial-gradient(circle at 50% 42%, #2a154a, #0b0718);
+            border: 2px solid rgba(255, 255, 255, 0.18);
+            image-rendering: -moz-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .cast-name {
+            font-family: var(--font-pixel);
+            font-size: 7px;
+            letter-spacing: 0.06em;
+        }
+
+        .title-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(0, 245, 212, 0.08);
+            border: 1px solid rgba(0, 245, 212, 0.3);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--neon-cyan);
+        }
+
+        .title-primary-btn {
+            width: min(320px, 100%);
+            justify-content: center;
+            padding: 13px 22px;
+            font-family: var(--font-pixel);
+            font-size: 11px;
+            letter-spacing: 0.06em;
+            border-radius: 14px;
+            border: 2px solid var(--neon-pink);
+            background: linear-gradient(135deg, #ff2a85 0%, #b81568 55%, #5e114e 100%);
+            color: #ffffff;
+            box-shadow: 0 0 24px rgba(255, 42, 133, 0.5), 0 8px 20px rgba(0, 0, 0, 0.5);
+        }
+        .title-primary-btn:hover {
+            border-color: #ffd1ec;
+            box-shadow: 0 0 32px rgba(255, 79, 163, 0.72);
+        }
+
+        .title-secondary-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .title-footer-hint {
+            font-size: 11px;
+            color: var(--text-dim);
+            opacity: 0.85;
+        }
+
+        /* Compact Haversine World Logo Banner inside System Menu */
+        .menu-logo-banner {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 16px;
+            border-radius: 16px;
+            background: radial-gradient(circle at 50% 0%, rgba(255, 42, 133, 0.18), rgba(10, 8, 24, 0.94));
+            border: 1px solid rgba(255, 42, 133, 0.38);
+            text-align: center;
+        }
+        .menu-logo-banner .hw-logo-wrap {
+            max-width: 310px;
+        }
+
+        @media (max-width: 680px) {
+            .dialogue-card {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+                padding: 12px;
+            }
+            .dialogue-portrait-frame {
+                width: 68px;
+                height: 68px;
+            }
+            #dialogue-portrait-canvas {
+                width: 64px;
+                height: 64px;
+            }
+            .world-sub-badge {
+                display: none;
+            }
+            .title-modal-card {
+                padding: 18px 14px 16px;
+                gap: 11px;
+            }
+            .cast-canvas {
+                width: 44px;
+                height: 44px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-shell">
+        <!-- Main Pixel Game Canvas -->
+        <canvas id="game-canvas"></canvas>
+        <div class="scanline-overlay"></div>
+
+        <!-- Drag & Drop .JS Cartridge Overlay -->
+        <div id="drop-zone-overlay">
+            <div style="font-family: var(--font-pixel); font-size: 15px; color: var(--neon-cyan); text-shadow: var(--glow-cyan);">
+                DROP WORLD CARTRIDGE (.JS)
+            </div>
+            <div style="color: var(--text-dim); font-size: 14px;">
+                Release to dock cartridge directly into Miley's Nav-Drive
+            </div>
+        </div>
+
+        <!-- Top Floating Cyber HUD -->
+        <header id="top-hud">
+            <div class="hud-group">
+                <div class="hud-pill">
+                    <div>
+                        <div id="hud-world-title" class="world-title-badge">WORLD 0 // MILEY'S DOCK</div>
+                        <div id="hud-world-sub" class="world-sub-badge">Lunar Base Hub &amp; Cartridge Bay</div>
+                    </div>
+                </div>
+
+                <!-- 5 Haversine World Progress Pips -->
+                <div class="hud-pill" title="Haversine Mastery Progress (Click to open Codex)" style="padding: 6px 10px;">
+                    <div id="mastery-pips" class="mastery-pips"></div>
+                </div>
+            </div>
+
+            <div class="hud-group">
+                <button id="btn-hub" class="cyber-btn small amber" style="display: none;" title="Return to World 0 Hub">
+                    &#8962; HUB
+                </button>
+                <button id="btn-codex" class="cyber-btn small magenta" title="Open Haversine Formula Codex">
+                    &#9733; CODEX
+                </button>
+                <button id="btn-cartridges" class="cyber-btn small" title="Load &amp; Launch .js World Cartridges">
+                    &#128190; CARTRIDGES
+                </button>
+                <button id="btn-audio" class="cyber-btn small" title="Toggle Retro Cyber Synth Audio">
+                    &#128266; SFX: ON
+                </button>
+                <button id="btn-touch-toggle" class="cyber-btn small" title="Toggle On-Screen D-Pad">
+                    &#127918;
+                </button>
+                <button id="btn-menu" class="cyber-btn small amber" title="Game Menu, Restart &amp; Video Options (ESC)">
+                    &#9776; MENU
+                </button>
+            </div>
+        </header>
+
+        <!-- Hidden file input for loading .js cartridges -->
+        <input id="cartridge-file-input" type="file" accept=".js,text/javascript,application/javascript" multiple style="display:none;">
+
+        <!-- Context Interaction Prompt -->
+        <div id="interact-prompt">
+            <button id="interact-prompt-btn" type="button">
+                <span class="keycap">SPACE</span>
+                <span id="interact-prompt-label">Talk to Yazra</span>
+            </button>
+        </div>
+
+        <!-- Click-Through Dialogue Box -->
+        <section id="dialogue-overlay" aria-live="polite">
+            <div id="dialogue-card" class="dialogue-card">
+                <div class="dialogue-portrait-frame">
+                    <canvas id="dialogue-portrait-canvas" width="24" height="24"></canvas>
+                </div>
+                <div class="dialogue-body">
+                    <div>
+                        <div class="dialogue-header">
+                            <span id="dialogue-speaker">YAZRA</span>
+                            <div class="dialogue-header-right">
+                                <span id="dialogue-counter">1 / 3</span>
+                                <button id="dialogue-close-btn" class="dialogue-close-btn" type="button" title="Close Dialogue (ESC)" aria-label="Close Dialogue">&#10005;</button>
+                            </div>
+                        </div>
+                        <div id="dialogue-text"></div>
+                        <div id="dialogue-choices" class="dialogue-choices"></div>
+                    </div>
+                    <div id="dialogue-footer" class="dialogue-footer">
+                        <span>CLICK OR PRESS SPACE TO CONTINUE</span>
+                        <span class="blink-caret">&#9660;</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Haversine World Title & Logo Overlay Modal -->
+        <section id="title-overlay" role="dialog" aria-modal="true" aria-label="Haversine World Title Screen">
+            <div class="title-modal-card">
+                <div id="title-logo-slot" class="hw-logo-wrap"></div>
+
+                <div class="title-tagline">
+                    Join <strong style="color: #ff476f;">Zell</strong>, her cheeky genius little sister
+                    <strong style="color: var(--neon-amber);">Yazra</strong>, and
+                    <strong style="color: var(--neon-pink);">Miley</strong> across five lunar worlds to master
+                    <em>how</em> and <em>why</em> the Haversine formula works on any moon.
+                </div>
+
+                <div class="title-cast-strip">
+                    <div class="cast-badge">
+                        <canvas id="title-cast-zell" class="cast-canvas" width="24" height="24" style="border-color: #ff2547;"></canvas>
+                        <span class="cast-name" style="color: #ff476f;">ZELL</span>
+                    </div>
+                    <div class="cast-badge">
+                        <canvas id="title-cast-miley" class="cast-canvas" width="24" height="24" style="border-color: #ff4fa3;"></canvas>
+                        <span class="cast-name" style="color: #ff4fa3;">MILEY</span>
+                    </div>
+                    <div class="cast-badge">
+                        <canvas id="title-cast-yaz" class="cast-canvas" width="24" height="24" style="border-color: #ffb000;"></canvas>
+                        <span class="cast-name" style="color: #ffb000;">YAZRA</span>
+                    </div>
+                </div>
+
+                <div id="title-status-pill" class="title-status-pill">
+                    <span>0 / 5 WORLDS MASTERED</span>
+                    <span>&bull;</span>
+                    <span>0 CARTRIDGES DOCKED</span>
+                </div>
+
+                <button id="title-launch-btn" type="button" class="cyber-btn title-primary-btn">
+                    &#9654; LAUNCH TO MILEY'S DOCK
+                </button>
+
+                <div class="title-secondary-row">
+                    <button id="title-codex-btn" type="button" class="cyber-btn small magenta">&#9733; FORMULA CODEX</button>
+                    <button id="title-cartridges-btn" type="button" class="cyber-btn small">&#128190; CARTRIDGE BAY</button>
+                    <button id="title-menu-btn" type="button" class="cyber-btn small amber">&#9776; OPTIONS &amp; MENU</button>
+                </div>
+
+                <div class="title-footer-hint">
+                    Press <strong style="color: var(--neon-cyan);">SPACE</strong> or click Launch to begin
+                </div>
+            </div>
+        </section>
+
+        <!-- Modal System (Cartridges, Formula Codex, World Math Labs) -->
+        <div id="modal-backdrop" role="dialog" aria-modal="true">
+            <div class="modal-window">
+                <div class="modal-header">
+                    <div id="modal-title" class="modal-title">SYSTEM TERMINAL</div>
+                    <button id="modal-close-btn" class="cyber-btn small crimson" type="button">&#10005; CLOSE</button>
+                </div>
+                <div id="modal-content" class="modal-content"></div>
+            </div>
+        </div>
+
+        <!-- Desktop Controls Hint -->
+        <div id="controls-hint">
+            <strong style="color: var(--neon-cyan);">WASD / ARROWS</strong> Move &nbsp;&bull;&nbsp;
+            <strong style="color: var(--neon-magenta);">SPACE / E / CLICK</strong> Interact &nbsp;&bull;&nbsp;
+            <strong style="color: var(--neon-amber);">ESC</strong> Menu &nbsp;&bull;&nbsp;
+            <strong style="color: var(--neon-amber);">DROP .JS</strong> Load Cartridge
+        </div>
+
+        <!-- Mobile / Optional Touch Controls -->
+        <div id="touch-controls">
+            <div class="dpad">
+                <div></div>
+                <button class="pad-btn" data-dir="up" aria-label="Up">&#9650;</button>
+                <div></div>
+                <button class="pad-btn" data-dir="left" aria-label="Left">&#9664;</button>
+                <div></div>
+                <button class="pad-btn" data-dir="right" aria-label="Right">&#9654;</button>
+                <div></div>
+                <button class="pad-btn" data-dir="down" aria-label="Down">&#9660;</button>
+                <div></div>
+            </div>
+            <button id="touch-action-btn" class="action-touch-btn" aria-label="Interact">ACT</button>
+        </div>
+
+        <!-- Toast Notifications & Warp Transition -->
+        <div id="toast-stack"></div>
+        <div id="warp-flash"></div>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        /* =========================================================================
+           1. CORE CONSTANTS & WORLD SLOT METADATA (WORLDS 1–5)
+           ========================================================================= */
+        const SAVE_KEY = 'haversine_world_save_v1';
+        const CARTRIDGE_CACHE_KEY = 'haversine_world_cartridges_v1';
+        const VIDEO_SETTINGS_KEY = 'haversine_world_video_v1';
+        const TILE_SIZE = 24;
+
+        /* =========================================================================
+           1B. PERSISTENT VIDEO & DISPLAY OPTIONS
+           ========================================================================= */
+        const VideoSettings = {
+            data: {
+                pixelScaleMode: 'auto', // 'auto' | 1 | 2 | 3 | 4
+                scanlines: true,
+                starDensity: 'high'     // 'high' | 'low'
+            },
+
+            load() {
+                try {
+                    const raw = localStorage.getItem(VIDEO_SETTINGS_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        this.data = Object.assign({}, this.data, parsed);
+                    }
+                } catch (e) {}
+                this.applyVisuals();
+            },
+
+            save() {
+                try {
+                    localStorage.setItem(VIDEO_SETTINGS_KEY, JSON.stringify(this.data));
+                } catch (e) {}
+            },
+
+            set(key, value) {
+                this.data[key] = value;
+                this.save();
+                this.applyVisuals();
+            },
+
+            applyVisuals() {
+                const scanEl = document.querySelector('.scanline-overlay');
+                if (scanEl) {
+                    scanEl.style.display = this.data.scanlines ? 'block' : 'none';
+                }
+            }
+        };
+
+        // Canonical definition of the 5 Haversine learning worlds
+        const WORLD_SLOTS = [
+            {
+                slot: 1,
+                id: 'world1_sin',
+                code: 'SIN',
+                short: 'W1',
+                name: 'World 1: Sine',
+                concept: 'sin(\u03B8) \u2014 Vertical Height & Chord Halves',
+                color: '#00f5d4',
+                defaultNote: 'Sine turns an angle on a circle into vertical height \u2014 and half the straight-line chord across an arc.'
+            },
+            {
+                slot: 2,
+                id: 'world2_cosin',
+                code: 'COSIN',
+                short: 'W2',
+                name: 'World 2: Cosine',
+                concept: 'cos(\u03C6) \u2014 Shrinking Latitude Circles',
+                color: '#ffb000',
+                defaultNote: 'Cosine measures horizontal width, showing how east\u2013west circles shrink as you approach a moon\'s poles.'
+            },
+            {
+                slot: 3,
+                id: 'world3_arcsin',
+                code: 'ARCSIN',
+                short: 'W3',
+                name: 'World 3: Arcsine',
+                concept: 'arcsin(x) \u2014 Ratio Back to Angle',
+                color: '#ff2a85',
+                defaultNote: 'Arcsine runs sine in reverse, turning a chord ratio back into the central angle \u03B8 so d = r \u00B7 \u03B8 gives surface distance.'
+            },
+            {
+                slot: 4,
+                id: 'world4_versin',
+                code: 'VERSIN',
+                short: 'W4',
+                name: 'World 4: Versine',
+                concept: 'versin(\u03B8) = 1 \u2212 cos(\u03B8)',
+                color: '#ff2547',
+                defaultNote: 'Versine is the "gap" from the rim of the circle, fixing tiny-angle precision loss when cosine is ~0.999999.'
+            },
+            {
+                slot: 5,
+                id: 'world5_haversin',
+                code: 'HAVERSIN',
+                short: 'W5',
+                name: 'World 5: Haversine',
+                concept: 'hav(\u03B8) = sin\u00B2(\u03B8/2) \u2014 Any Moon, Any Distance',
+                color: '#ffd166',
+                defaultNote: 'Half-a-versine combines latitude and longitude into one bulletproof spherical distance law that works on any moon of radius r!'
+            }
+        ];
+
+        /* =========================================================================
+           2. RETRO CYBER WEB AUDIO SYNTH ENGINE (NO EXTERNAL AUDIO FILES)
+           ========================================================================= */
+        const SoundFX = {
+            ctx: null,
+            enabled: true,
+
+            ensureContext() {
+                if (!this.enabled) return null;
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) this.ctx = new AudioCtx();
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                    return this.ctx;
+                } catch (err) {
+                    return null;
+                }
+            },
+
+            tone(freq, duration = 0.08, type = 'triangle', volume = 0.08, slideTo = null) {
+                const ctx = this.ensureContext();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (slideTo) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), now + duration);
+                }
+                gain.gain.setValueAtTime(volume, now);
+                gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            },
+
+            play(name) {
+                if (!this.enabled) return;
+                switch (name) {
+                    case 'blip_zell':
+                        this.tone(440 + Math.random() * 60, 0.04, 'triangle', 0.05);
+                        break;
+                    case 'blip_yaz':
+                        this.tone(590 + Math.random() * 80, 0.04, 'square', 0.032);
+                        break;
+                    case 'blip_miley':
+                        this.tone(330 + Math.random() * 50, 0.05, 'sine', 0.06, 480);
+                        break;
+                    case 'blip':
+                        this.tone(520, 0.04, 'triangle', 0.045);
+                        break;
+                    case 'select':
+                        this.tone(520, 0.06, 'triangle', 0.07, 740);
+                        break;
+                    case 'step':
+                        this.tone(110 + Math.random() * 25, 0.035, 'triangle', 0.025, 70);
+                        break;
+                    case 'warp':
+                        this.tone(220, 0.35, 'sawtooth', 0.06, 980);
+                        setTimeout(() => this.tone(440, 0.25, 'triangle', 0.06, 1320), 90);
+                        break;
+                    case 'cartridge':
+                        [392, 523.25, 659.25, 783.99].forEach((f, idx) => {
+                            setTimeout(() => this.tone(f, 0.12, 'triangle', 0.07), idx * 65);
+                        });
+                        break;
+                    case 'complete':
+                        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+                            setTimeout(() => this.tone(f, 0.18, 'triangle', 0.085), idx * 95);
+                        });
+                        break;
+                    case 'error':
+                        this.tone(210, 0.14, 'sawtooth', 0.06, 130);
+                        break;
+                    default:
+                        this.tone(480, 0.05, 'sine', 0.05);
+                }
+            }
+        };
+
+        /* =========================================================================
+           3. PERSISTENT SAVE STATE (REMEMBERS COMPLETED WORLDS IN HUB + CODEX)
+           ========================================================================= */
+        const SaveSystem = {
+            data: null,
+
+            defaultState() {
+                return {
+                    version: 1,
+                    completedWorlds: {},     // e.g. { world1_sin: { completedAt, summary, whyItMatters } }
+                    flags: {
+                        metYazIntro: false
+                    },
+                    lastPlayedWorld: 'hub'
+                };
+            },
+
+            load() {
+                try {
+                    const raw = localStorage.getItem(SAVE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        this.data = Object.assign(this.defaultState(), parsed);
+                        this.data.completedWorlds = this.data.completedWorlds || {};
+                        this.data.flags = Object.assign({ metYazIntro: false }, this.data.flags || {});
+                        return this.data;
+                    }
+                } catch (err) {
+                    console.warn('Could not read save data from localStorage:', err);
+                }
+                this.data = this.defaultState();
+                return this.data;
+            },
+
+            save() {
+                try {
+                    localStorage.setItem(SAVE_KEY, JSON.stringify(this.data));
+                } catch (err) {
+                    console.warn('Could not persist save data:', err);
+                }
+            },
+
+            isComplete(worldId) {
+                return Boolean(this.data && this.data.completedWorlds && this.data.completedWorlds[worldId]);
+            },
+
+            completedCount() {
+                return WORLD_SLOTS.filter(s => this.isComplete(s.id)).length;
+            },
+
+            markComplete(worldId, payload = {}) {
+                if (!this.data.completedWorlds) this.data.completedWorlds = {};
+                const slotMeta = WORLD_SLOTS.find(s => s.id === worldId);
+                this.data.completedWorlds[worldId] = {
+                    completedAt: new Date().toISOString(),
+                    summary: payload.summary || (slotMeta ? slotMeta.defaultNote : 'Module mastered!'),
+                    whyItMatters: payload.whyItMatters || ''
+                };
+                this.save();
+            },
+
+            unmarkComplete(worldId) {
+                if (this.data.completedWorlds && this.data.completedWorlds[worldId]) {
+                    delete this.data.completedWorlds[worldId];
+                    this.save();
+                }
+            },
+
+            setFlag(key, value) {
+                this.data.flags[key] = value;
+                this.save();
+            },
+
+            getFlag(key, fallback = false) {
+                return (this.data.flags && key in this.data.flags) ? this.data.flags[key] : fallback;
+            },
+
+            resetAll() {
+                this.data = this.defaultState();
+                this.save();
+            },
+
+            exportCode() {
+                try {
+                    return btoa(unescape(encodeURIComponent(JSON.stringify(this.data))));
+                } catch (e) {
+                    return JSON.stringify(this.data);
+                }
+            },
+
+            importCode(str) {
+                const trimmed = (str || '').trim();
+                if (!trimmed) throw new Error('Empty save code');
+                let jsonStr = trimmed;
+                if (!trimmed.startsWith('{')) {
+                    jsonStr = decodeURIComponent(escape(atob(trimmed)));
+                }
+                const parsed = JSON.parse(jsonStr);
+                if (!parsed || typeof parsed !== 'object') throw new Error('Invalid save structure');
+                this.data = Object.assign(this.defaultState(), parsed);
+                this.save();
+            }
+        };
+
+        /* =========================================================================
+           4. PROCEDURAL PIXEL ART SPRITES & PORTRAITS
+              - Zell (older sis): Slim Black girl, lush red dreads + gold cuffs,
+                big sparkling eyes, stylish neon cyan & magenta cyber outfit
+              - Yazra (little sis): Petite genius, cute twin space-puffs, round
+                glowing cyan cyber glasses, cheeky smirk, amber & magenta fit
+              - Miley: Crisp pixel-art gloss-black ship w/ glowing pink thrusters
+           ========================================================================= */
+        const PixelArt = {
+            // Draws an ASCII pixel grid cleanly onto integer virtual pixels
+            drawMatrix(ctx, rows, palette, x, y, scale = 1, flipX = false) {
+                const h = rows.length;
+                const w = rows[0].length;
+                const ix = Math.round(x);
+                const iy = Math.round(y);
+                for (let r = 0; r < h; r++) {
+                    const row = rows[r];
+                    for (let c = 0; c < w; c++) {
+                        const ch = row[c];
+                        if (ch === '.' || ch === ' ') continue;
+                        const color = palette[ch];
+                        if (!color) continue;
+                        ctx.fillStyle = color;
+                        const drawC = flipX ? (w - 1 - c) : c;
+                        ctx.fillRect(ix + drawC * scale, iy + r * scale, scale, scale);
+                    }
+                }
+            },
+
+            // Crisp stepped pixel-art ellipse (no anti-aliasing blur!)
+            drawPixelEllipse(ctx, cx, cy, rx, ry, fillColor, strokeColor = null, dashed = false) {
+                const icx = Math.round(cx);
+                const icy = Math.round(cy);
+                for (let dy = -ry; dy <= ry; dy++) {
+                    const normY = dy / (ry + 0.35);
+                    if (Math.abs(normY) > 1) continue;
+                    const span = Math.floor(rx * Math.sqrt(1 - normY * normY));
+                    if (fillColor) {
+                        ctx.fillStyle = fillColor;
+                        ctx.fillRect(icx - span, icy + dy, span * 2 + 1, 1);
+                    }
+                }
+                if (strokeColor) {
+                    ctx.fillStyle = strokeColor;
+                    const steps = Math.max(24, Math.ceil((rx + ry) * 4));
+                    for (let i = 0; i < steps; i++) {
+                        if (dashed && Math.floor(i / 3) % 2 === 1) continue;
+                        const a = (i / steps) * Math.PI * 2;
+                        const px = icx + Math.round(Math.cos(a) * rx);
+                        const py = icy + Math.round(Math.sin(a) * ry);
+                        ctx.fillRect(px, py, 1, 1);
+                    }
+                }
+            },
+
+            // Shared palettes for rich, cute dark-neon cyber pixel sprites
+            palettes: {
+                zell: {
+                    'D': '#66091e', // deep ruby dread shadow
+                    'R': '#dc143c', // signature vivid crimson-red dreads
+                    'H': '#ff476f', // bright cherry highlight on dreads
+                    'G': '#ffc233', // shiny gold hair cuffs & hoops
+                    'S': '#754126', // warm rich brown skin
+                    's': '#542a16', // soft skin shadow
+                    'L': '#9a5a38', // warm skin highlight
+                    'b': '#b84b5c', // cute warm cheek blush
+                    'E': '#160d1f', // glossy dark eye + lashes
+                    'W': '#ffffff', // big bright eye sparkle
+                    'P': '#ff5c8a', // cute glossy berry lip
+                    'K': '#130e24', // dark gloss cyber suit
+                    'B': '#251b45', // suit highlight / contour
+                    'C': '#00f5d4', // neon cyan suit trim
+                    'M': '#ff2a85'  // hot neon pink/magenta accent
+                },
+                yaz: {
+                    'D': '#66091e', // deep ruby dread shadow
+                    'R': '#dc143c', // vivid crimson-red dreadlock ponytail
+                    'H': '#ff476f', // bright cherry highlight on dreads
+                    'M': '#ff2a85', // hot neon magenta hair cuff & accents
+                    'A': '#ffb000', // bright cyber amber/gold hoops & choker
+                    'a': '#ffe07d', // gold highlight sparkle
+                    'S': '#824b2e', // warm brown skin
+                    's': '#5d311a', // soft skin shadow / contour
+                    'L': '#a66541', // warm skin highlight
+                    'b': '#c9566e', // rosy cheek blush
+                    'E': '#120a1c', // glossy dark eye & winged lashes
+                    'W': '#ffffff', // bright eye sparkle
+                    'P': '#ff5c94', // glossy berry-pink lips
+                    'K': '#140d24', // obsidian cyber outfit & boots
+                    'V': '#4e1f73'  // plush neon-violet sheen
+                },
+                miley: {
+                    'K': '#090912', // obsidian gloss hull
+                    'B': '#1b1a30', // metallic sheen
+                    'W': '#9efcff', // crisp cyan-white gloss highlight
+                    'A': '#ffb000', // amber cockpit core
+                    'R': '#ff2547', // crimson cockpit canopy
+                    'P': '#ff4fa3', // neon pink thruster glow
+                    'p': '#ffb3dc', // hot pink core
+                    'M': '#c91878'  // thruster housing
+                }
+            },
+
+            // Zell (Older Sister) Top-Down Sprite (16x24) — cute chibi-stylish proportions, red dreads, big sparkly eyes
+            zellSprites: {
+                down: [
+                    '....DRRRRRRD....',
+                    '...DRHRRRHRRD...',
+                    '..DRHRRLLRRHRD..',
+                    '..DRRLLSSLLRRD..',
+                    '.DRRSLSSSSSLRRD.',
+                    '.DRRSWESSWESRRD.',
+                    '.DRGSEEbbEESGRD.',
+                    '.DRRSbSPPSbSRRD.',
+                    '.DRRDssSSssDRRD.',
+                    '.DRD.KCCCCK.DRD.',
+                    '.DR.SKBMMBKS.RD.',
+                    '.DD.S.KBBK.S.DD.',
+                    '..D...KSSK...D..',
+                    '.....KMMMMK.....',
+                    '....KKBCCBKK....',
+                    '....KKBKKBKK....',
+                    '.....KCKKCK.....',
+                    '.....KK..KK.....',
+                    '.....SS..SS.....',
+                    '.....KK..KK.....',
+                    '....MKK..KKM....',
+                    '....CKK..KKC....',
+                    '....KKK..KKK....',
+                    '................'
+                ],
+                downWalk1: [
+                    '....DRRRRRRD....',
+                    '...DRHRRRHRRD...',
+                    '..DRHRRLLRRHRD..',
+                    '..DRRLLSSLLRRD..',
+                    '.DRRSLSSSSSLRRD.',
+                    '.DRRSWESSWESRRD.',
+                    '.DRGSEEbbEESGRD.',
+                    '.DRRSbSPPSbSRRD.',
+                    '.DRRDssSSssDRRD.',
+                    '..DR.KCCCCK.RD..',
+                    '.DR.SKBMMBKS.RD.',
+                    '.DD.S.KBBK.S.DD.',
+                    '......KSSK......',
+                    '.....KMMMMK.....',
+                    '....KKBCCBKK....',
+                    '....KKBKKBKK....',
+                    '....KCK..KCK....',
+                    '....KK....KK....',
+                    '....SS....SS....',
+                    '...MKK....KK....',
+                    '...CKK....KKM...',
+                    '...KKK....KKC...',
+                    '..........KKK...',
+                    '................'
+                ],
+                downWalk2: [
+                    '....DRRRRRRD....',
+                    '...DRHRRRHRRD...',
+                    '..DRHRRLLRRHRD..',
+                    '..DRRLLSSLLRRD..',
+                    '.DRRSLSSSSSLRRD.',
+                    '.DRRSWESSWESRRD.',
+                    '.DRGSEEbbEESGRD.',
+                    '.DRRSbSPPSbSRRD.',
+                    '.DRRDssSSssDRRD.',
+                    '.DR..KCCCCK..RD.',
+                    '.DR.SKBMMBKS.RD.',
+                    '.DD.S.KBBK.S.DD.',
+                    '......KSSK......',
+                    '.....KMMMMK.....',
+                    '....KKBCCBKK....',
+                    '....KKBKKBKK....',
+                    '....KCK..KCK....',
+                    '....KK....KK....',
+                    '....SS....SS....',
+                    '....KK....KKM...',
+                    '...MKK....KKC...',
+                    '...CKK....KKK...',
+                    '...KKK..........',
+                    '................'
+                ],
+                downBlink: [
+                    '....DRRRRRRD....',
+                    '...DRHRRRHRRD...',
+                    '..DRHRRLLRRHRD..',
+                    '..DRRLLSSLLRRD..',
+                    '.DRRSLSSSSSLRRD.',
+                    '.DRRSSSSSSSSRRD.',
+                    '.DRGSEEbbEESGRD.',
+                    '.DRRSbSPPSbSRRD.',
+                    '.DRRDssSSssDRRD.',
+                    '.DRD.KCCCCK.DRD.',
+                    '.DR.SKBMMBKS.RD.',
+                    '.DD.S.KBBK.S.DD.',
+                    '..D...KSSK...D..',
+                    '.....KMMMMK.....',
+                    '....KKBCCBKK....',
+                    '....KKBKKBKK....',
+                    '.....KCKKCK.....',
+                    '.....KK..KK.....',
+                    '.....SS..SS.....',
+                    '.....KK..KK.....',
+                    '....MKK..KKM....',
+                    '....CKK..KKC....',
+                    '....KKK..KKK....',
+                    '................'
+                ],
+                up: [
+                    '....DRRRRRRD....',
+                    '...DRHRRRHRRD...',
+                    '..DRHRRRRRRHRD..',
+                    '.DRRHRRHRRHRRRD.',
+                    '.DRRRHRRRRHRRRD.',
+                    '.DRGRRRRRRRRGRD.',
+                    '.DRRHRRHRRHRRRD.',
+                    '.DRRDRRDRRDRRRD.',
+                    '.DRRDRRRRRDRRRD.',
+                    '.DRD.CCCCCC.DRD.',
+                    '.DR.SKBMMBKS.RD.',
+                    '.DD.S.KBBK.S.DD.',
+                    '..D...KBBK...D..',
+                    '.....KMMMMK.....',
+                    '....KKBCCBKK....',
+                    '....KKBKKBKK....',
+                    '.....KK..KK.....',
+                    '.....SS..SS.....',
+                    '.....KK..KK.....',
+                    '....MKK..KKM....',
+                    '....CKK..KKC....',
+                    '....KKK..KKK....',
+                    '................',
+                    '................'
+                ],
+                side: [
+                    '....DRRRRD......',
+                    '...DRHRRRRD.....',
+                    '..DRHRRRLLRD....',
+                    '..DRHRRSSLSS....',
+                    '.DRRHRSSSWES....',
+                    '.DRGRRSSSEES....',
+                    '.DRRHRSSbSPP....',
+                    '.DRRDRssSSs.....',
+                    '.DRRD..CCCK.....',
+                    '.DRD..KBBMKK....',
+                    '.DR...KBKKS.....',
+                    '.DD....KSSK.....',
+                    '......KMMMK.....',
+                    '.....KKCCBK.....',
+                    '.....KKBKKK.....',
+                    '......KCKK......',
+                    '......SS.SS.....',
+                    '......KK.KK.....',
+                    '.....MKK.KKM....',
+                    '.....CKK.KKC....',
+                    '.....KKK.KKK....',
+                    '................',
+                    '................',
+                    '................'
+                ],
+                sideWalk: [
+                    '....DRRRRD......',
+                    '...DRHRRRRD.....',
+                    '..DRHRRRLLRD....',
+                    '..DRHRRSSLSS....',
+                    '.DRRHRSSSWES....',
+                    '.DRGRRSSSEES....',
+                    '.DRRHRSSbSPP....',
+                    '.DRRDRssSSs.....',
+                    '.DRRD..CCCK.....',
+                    '.DR...KBBMKK....',
+                    '.DR..SKBKKS.....',
+                    '.DD....KSSK.....',
+                    '......KMMMK.....',
+                    '.....KKCCBK.....',
+                    '.....KKBKKK.....',
+                    '.....KCK..KK....',
+                    '.....SS...SS....',
+                    '....MKK...KK....',
+                    '....CKK...KKM...',
+                    '....KKK...KKC...',
+                    '..........KKK...',
+                    '................',
+                    '................',
+                    '................'
+                ]
+            },
+
+            // Yazra (Cheeky Genius Little Sister) Top-Down Sprite (16x22) — glasses-free, sleek glam cyber crop-top & red dreadlock ponytail!
+            yazSprites: {
+                down: [
+                    '.....DRRRRD.....',
+                    '....DRHRRHRRD...',
+                    '....DMMAAAMRRD..',
+                    '...DRRLLSSLLRRD.',
+                    '...DRLSSSSSLHRRD',
+                    '...DSWESSWESDHRD',
+                    '..ADSbEbbEbSARD.',
+                    '..A.SbSPPSbS.DRD',
+                    '.....ssSSss..DRD',
+                    '....S..AA..S..DD',
+                    '...S.MVVVVM.S...',
+                    '...S.KVMMVK.S...',
+                    '.....SssssS.....',
+                    '.....KMMMMK.....',
+                    '....KKVVVVKK....',
+                    '....KKMKKMKK....',
+                    '.....SS..SS.....',
+                    '.....SS..SS.....',
+                    '.....KK..KK.....',
+                    '....MKK..KKM....',
+                    '....AKK..KKA....',
+                    '....KKK..KKK....'
+                ],
+                blink: [
+                    '.....DRRRRD.....',
+                    '....DRHRRHRRD...',
+                    '....DMMAAAMRRD..',
+                    '...DRRLLSSLLRRD.',
+                    '...DRLSSSSSLHRRD',
+                    '...DSSSSSSSSDHRD',
+                    '..ADSbEbbEbSARD.',
+                    '..A.SbSPPSbS.DRD',
+                    '.....ssSSss..DRD',
+                    '....S..AA..S..DD',
+                    '...S.MVVVVM.S...',
+                    '...S.KVMMVK.S...',
+                    '.....SssssS.....',
+                    '.....KMMMMK.....',
+                    '....KKVVVVKK....',
+                    '....KKMKKMKK....',
+                    '.....SS..SS.....',
+                    '.....SS..SS.....',
+                    '.....KK..KK.....',
+                    '....MKK..KKM....',
+                    '....AKK..KKA....',
+                    '....KKK..KKK....'
+                ]
+            },
+
+            // 24x24 Dialogue Portraits (Crisp Cute Cyber Pixel Art)
+            portraits: {
+                zell: [
+                    '......DDRRRRRRRDD.......',
+                    '....DDRHRRRRRRRHRDD.....',
+                    '...DRHRRHRRRRRHRRHRD....',
+                    '..DRHRRRLSSSSSLRRRHRD...',
+                    '..DRHRRLLSSSSSLLRRHRD...',
+                    '.DRRHRRLSSSSSSSLRRHRRD..',
+                    '.DRGRRSLSSSSSSSLSRRGRD..',
+                    '.DRRRRSWEEssSEEWSRRRRD..',
+                    '.DRRRRSWEEssSEEWSRRRRD..',
+                    '.DRRHRSSbbSSSbbSSRHRRD..',
+                    '.DRRHRSbbSSSSSbbSRHRRD..',
+                    '.DRGRRSSSSPPPSSSSRGRRD..',
+                    '.DRRDRSSssPPPssSSRDRRD..',
+                    '.DRRDRDsssSSSsssDRDRRD..',
+                    '..DRDRD..sSSSs..DRDRD...',
+                    '..DRDR..KCCCCCK..RDRD...',
+                    '..DRD..SKBMMMBKS..DRD...',
+                    '..DD..SSKKBBBKKSS..DD...',
+                    '.....SS.KKCCCBB.SS......',
+                    '....SS..KKBMBKK..SS.....',
+                    '....S...KKBBBKK...S.....',
+                    '........KKCKCKK.........',
+                    '........KKBBBKK.........',
+                    '........................'
+                ],
+                yaz: [
+                    '......DDRRRRRRRD........',
+                    '.....DRHRRRRRRHRRD......',
+                    '.....DRRMAAAAAMRRRD.....',
+                    '....DRRRMMMMMMMRRHRD....',
+                    '...DRLLSSSSSSSSLLRRHRD..',
+                    '...DRLSSSSSSSSSSLRRHRRD.',
+                    '...DRSSSSSSSSSSSSDRHRRD.',
+                    '....DSSEESssSEESSDRRHRD.',
+                    '...ADSSWEEssEEWSSDARHRD.',
+                    '...aDSSWEEssEEWSSDaRHRD.',
+                    '...ADSSbbSSSSbbSSDARHRRD',
+                    '...A.SbbSPPPPSbbS.DRHRRD',
+                    '....A.SSssPPssSS..DRRHRD',
+                    '......sssSSSSsss..DRHRRD',
+                    '.......sSAAAASs...DRRHRD',
+                    '......SS.AAAA.SS..DRHRD.',
+                    '....SSS.MVVVVM.SSSDRRHD.',
+                    '...SSS.KVVMMVVK.SSDRRD..',
+                    '...SS..KVVVVVVK..SDRD...',
+                    '...S...KKMMMMKK...DD....',
+                    '.......SSssssSS.........',
+                    '.......KVVVVVVK.........',
+                    '.......KKMKKMKK.........',
+                    '........................'
+                ],
+                miley: [
+                    '........................',
+                    '...........KK...........',
+                    '..........KWWK..........',
+                    '..........KBBK..........',
+                    '.........KBBBBK.........',
+                    '........KBBWBBBK........',
+                    '........KBBRRBBK........',
+                    '.......KBBRARRBBK.......',
+                    '......KBBBRARRBBBK......',
+                    '.....KBBBBBRRBBBBBK.....',
+                    '....KBBWBBBBBBBBWBBK....',
+                    '...KBBBBBBBBBBBBBBBBK...',
+                    '..KBBBBKBBBBBBBBKBBBBK..',
+                    '.KBBBK..KBBBBBBK..KBBBK.',
+                    '.KBBK...KBBWWBBK...KBBK.',
+                    '.KKK...KKBBBBBBKK...KKK.',
+                    '.......KMMK..KMMK.......',
+                    '.......KPPK..KPPK.......',
+                    '.......PppP..PppP.......',
+                    '.......PppP..PppP.......',
+                    '........PP....PP........',
+                    '........PP....PP........',
+                    '.........P....P.........',
+                    '........................'
+                ]
+            },
+
+            // Crisp Pixel-Art Renderer for Miley (Gloss-Black Ship w/ Continuously Glowing Pink Thrusters)
+            drawMileyShip(ctx, cx, cy, time) {
+                const hover = Math.round(Math.sin(time * 3.2));
+                const sy = Math.round(cy + hover);
+                const sx = Math.round(cx);
+                const pulse = Math.floor(time * 9) % 2;
+
+                // Soft glowing pink thruster reflection on landing pad
+                PixelArt.drawPixelEllipse(ctx, sx, cy + 16, 26, 7, 'rgba(0, 0, 0, 0.55)');
+                PixelArt.drawPixelEllipse(ctx, sx - 9, cy + 18, 8 + pulse, 4, 'rgba(255, 79, 163, 0.34)');
+                PixelArt.drawPixelEllipse(ctx, sx + 9, cy + 18, 8 + pulse, 4, 'rgba(255, 79, 163, 0.34)');
+
+                // Gloss-black swept delta hull (pixel art matrix, 2x crisp block scale)
+                const hullRows = [
+                    '..........KK..........',
+                    '.........KWWK.........',
+                    '........KBBBBK........',
+                    '.......KBBWBBBK.......',
+                    '......KBBRARRBBK......',
+                    '.....KBBBRARRBBBK.....',
+                    '....KBBBBBRRBBBBBK....',
+                    '...KBBWBBBBBBBBWBBK...',
+                    '..KBBBBBBBBBBBBBBBBK..',
+                    '.KBBBBKBBBBBBBBKBBBBK.',
+                    'KBBBK..KBBWWBBK..KBBBK',
+                    'KKK....KMMKKMMK....KKK'
+                ];
+                this.drawMatrix(ctx, hullRows, this.palettes.miley, sx - 22, sy - 14, 2);
+
+                // Always-on glowing neon-pink twin thrusters (even while parked!)
+                const flameLen = 5 + pulse * 3;
+                const thrusters = [-7, 5];
+                for (const tx of thrusters) {
+                    // Outer neon-pink glow plume
+                    ctx.fillStyle = '#ff2a85';
+                    ctx.fillRect(sx + tx - 2, sy + 9, 6, flameLen + 2);
+                    // Mid glowing pink
+                    ctx.fillStyle = '#ff4fa3';
+                    ctx.fillRect(sx + tx - 1, sy + 9, 4, flameLen);
+                    // Hot white-pink plasma core
+                    ctx.fillStyle = '#ffd1ec';
+                    ctx.fillRect(sx + tx, sy + 9, 2, Math.max(2, flameLen - 2));
+                }
+
+                // Cute crisp name badge above Miley
+                Engine.drawPixelTag(ctx, 'MILEY', sx, sy - 18, '#ff4fa3');
+            }
+        };
+
+        /* =========================================================================
+           5. BUILT-IN WORLD 0: MILEY'S LUNAR DOCK HUB
+           ========================================================================= */
+        function createHubWorld() {
+            const width = 27;
+            const height = 19;
+
+            // 0=space void, 1=lunar deck, 2=neon bulkhead, 3=cyan promenade, 4=Miley bay, 5=Yazra plaza
+            const rawMap = [
+                '000000000000000000000000000',
+                '002222222222222222222222200',
+                '021111111111111111111111120',
+                '021133333333333333333331120',
+                '021131113111311131113111120',
+                '021131113111311131113111120',
+                '021133333333333333333331120',
+                '021111111115555511111111120',
+                '021111111155555551111111120',
+                '021111111155555551111111120',
+                '021111133355555553331111120',
+                '021111111111333111111111120',
+                '021111111444444444111111120',
+                '021111111444444444111111120',
+                '021111111444444444111111120',
+                '021111111444444444111111120',
+                '021111111111111111111111120',
+                '002222222222222222222222200',
+                '000000000000000000000000000'
+            ];
+            const tiles = rawMap.map(row => row.split('').map(Number));
+
+            // Build the 5 Warp Pads across the top cyber promenade
+            const padCoords = [
+                { slot: 1, x: 5.5,  y: 5.0 },
+                { slot: 2, x: 9.5,  y: 5.0 },
+                { slot: 3, x: 13.5, y: 5.0 },
+                { slot: 4, x: 17.5, y: 5.0 },
+                { slot: 5, x: 21.5, y: 5.0 }
+            ];
+
+            const entities = padCoords.map(p => {
+                const meta = WORLD_SLOTS.find(s => s.slot === p.slot);
+                return {
+                    id: `warp_${meta.id}`,
+                    type: 'warp_pad',
+                    slot: meta.slot,
+                    worldId: meta.id,
+                    x: p.x,
+                    y: p.y,
+                    radius: 1.5,
+                    label: () => {
+                        const loaded = Engine.worlds.has(meta.id);
+                        const done = SaveSystem.isComplete(meta.id);
+                        if (loaded) return `${done ? 'Replay' : 'Warp to'} ${meta.name}`;
+                        return `Slot ${meta.slot} (${meta.code}) — Load .JS Cartridge`;
+                    },
+                    onInteract: (api) => {
+                        if (Engine.worlds.has(meta.id)) {
+                            api.loadWorld(meta.id);
+                        } else {
+                            api.playSfx('error');
+                            api.startDialogue([
+                                {
+                                    speaker: 'MILEY NAV-AI',
+                                    portrait: 'miley',
+                                    text: `Warp Pad ${meta.slot} (${meta.name}) has no cartridge docked yet. Drop in ${meta.id}.js or open the Cartridge Bay to load it!`,
+                                    choices: [
+                                        {
+                                            label: 'Open Cartridge Bay',
+                                            action: () => api.openCartridgeModal(meta.id)
+                                        },
+                                        {
+                                            label: 'Maybe Later',
+                                            action: () => {}
+                                        }
+                                    ]
+                                }
+                            ]);
+                        }
+                    }
+                };
+            });
+
+            // Yazra (Cheeky Genius Little Sister) on the center Holo Plaza
+            entities.push({
+                id: 'yazra_hub',
+                sprite: 'yaz',
+                nameTag: 'YAZRA',
+                nameColor: '#ffb000',
+                x: 13.5,
+                y: 8.8,
+                radius: 1.8,
+                label: 'Talk to Yazra (Little Sis)',
+                onInteract: (api) => startYazHubDialogue(api)
+            });
+
+            // Miley (Zell's Gloss-Black Ship with Glowing Pink Thrusters)
+            entities.push({
+                id: 'miley_ship',
+                type: 'ship',
+                sprite: 'miley',
+                x: 13.5,
+                y: 14.0,
+                solid: true,
+                solidHalfW: 1.7,
+                solidHalfH: 1.0,
+                radius: 2.3,
+                label: 'Inspect Miley (Nav-AI)',
+                onInteract: (api) => startMileyDialogue(api)
+            });
+
+            // Left Terminal: Haversine Formula Codex
+            entities.push({
+                id: 'hub_codex_terminal',
+                type: 'terminal',
+                nameTag: 'CODEX',
+                nameColor: '#ff2a85',
+                x: 8.5,
+                y: 10.5,
+                solid: true,
+                solidHalfW: 0.45,
+                solidHalfH: 0.4,
+                radius: 1.5,
+                label: 'Open Formula Codex',
+                onInteract: (api) => api.openCodexModal()
+            });
+
+            // Right Terminal: Cartridge Bay
+            entities.push({
+                id: 'hub_cartridge_terminal',
+                type: 'terminal',
+                nameTag: 'DRIVES',
+                nameColor: '#00f5d4',
+                x: 18.5,
+                y: 10.5,
+                solid: true,
+                solidHalfW: 0.45,
+                solidHalfH: 0.4,
+                radius: 1.5,
+                label: 'Open Cartridge Bay',
+                onInteract: (api) => api.openCartridgeModal()
+            });
+
+            let thrusterEmitTimer = 0;
+
+            return {
+                id: 'hub',
+                title: "WORLD 0 // MILEY'S DOCK",
+                subtitle: 'Lunar Base Hub & Cartridge Bay',
+                accentColor: '#ff2a85',
+                map: {
+                    width,
+                    height,
+                    tiles,
+                    spawn: { x: 13.5, y: 11.4 }
+                },
+                entities,
+                onEnter(api) {
+                    // Auto-trigger Yazra's cheeky intro the very first time Zell arrives (once title overlay is dismissed)
+                    if (!api.getFlag('metYazIntro') && !Engine.titleOpen) {
+                        setTimeout(() => {
+                            if (Engine.currentWorld && Engine.currentWorld.id === 'hub' && !Dialogue.active && !Engine.modalOpen && !Engine.titleOpen) {
+                                startYazHubDialogue(api);
+                            }
+                        }, 450);
+                    }
+                },
+                onUpdate(dt, api) {
+                    // Subtle ambient glowing pink thruster sparks even while Miley is parked
+                    thrusterEmitTimer += dt;
+                    if (thrusterEmitTimer >= 0.22) {
+                        thrusterEmitTimer = 0;
+                        const side = Math.random() < 0.5 ? -6 : 6;
+                        Engine.particles.push({
+                            x: 13.5 * TILE_SIZE + side + (Math.random() - 0.5) * 3,
+                            y: 14.0 * TILE_SIZE + 13,
+                            vx: (Math.random() - 0.5) * 10,
+                            vy: 14 + Math.random() * 14,
+                            life: 0.35 + Math.random() * 0.25,
+                            maxLife: 0.6,
+                            size: 1,
+                            color: Math.random() < 0.5 ? '#ff4fa3' : '#ffd1ec'
+                        });
+                    }
+                }
+            };
+        }
+
+        function startYazHubDialogue(api) {
+            const doneCount = SaveSystem.completedCount();
+
+            if (!SaveSystem.getFlag('metYazIntro')) {
+                SaveSystem.setFlag('metYazIntro', true);
+                api.startDialogue([
+                    {
+                        speaker: 'YAZRA',
+                        portrait: 'yaz',
+                        text: "Heeey big sis! You actually parked Miley straight for once without scratching her gloss-black paint. Cute pink thrusters, by the way."
+                    },
+                    {
+                        speaker: 'ZELL',
+                        portrait: 'zell',
+                        text: "Hey! First of all, Miley's thrusters are iconic. Second, why did you drag me all the way out to this lunar dock?"
+                    },
+                    {
+                        speaker: 'YAZRA',
+                        portrait: 'yaz',
+                        text: "Because you STILL try to plot flat straight lines across curved moons! If you want to jump cleanly on ANY moon, you need to learn the Haversine formula—HOW it works and WHY."
+                    },
+                    {
+                        speaker: 'ZELL',
+                        portrait: 'zell',
+                        text: "Ugh, you're doing that smug baby-genius hair-flip again. Fine. Show me what you built."
+                    },
+                    {
+                        speaker: 'YAZRA',
+                        portrait: 'yaz',
+                        text: "I split it into five lunar worlds right behind me: SIN, COSIN, ARCSIN, VERSIN, and HAVERSIN! Plug in each world's .JS cartridge, clear my tasks, and watch your Formula Codex light up. Try to keep up, big sis!"
+                    }
+                ]);
+                return;
+            }
+
+            if (doneCount === 0) {
+                api.startDialogue([
+                    {
+                        speaker: 'YAZRA',
+                        portrait: 'yaz',
+                        text: "Zero worlds cleared so far, Zell! Drop in World 1 (SIN) via the Cartridge Bay—or drag the .js file right onto the screen—and hop onto Warp Pad 1."
+                    },
+                    {
+                        speaker: 'ZELL',
+                        portrait: 'zell',
+                        text: "Just watch your big sister crush Sine on the first try."
+                    }
+                ]);
+            } else if (doneCount < 5) {
+                const nextSlot = WORLD_SLOTS.find(s => !SaveSystem.isComplete(s.id));
+                api.startDialogue([
+                    {
+                        speaker: 'YAZRA',
+                        portrait: 'yaz',
+                        text: `Okay okay, ${doneCount} out of 5 modules locked into your Codex already! Not bad for my older sister. Next up is ${nextSlot.name} (${nextSlot.code}).`
+                    },
+                    {
+                        speaker: 'ZELL',
+                        portrait: 'zell',
+                        text: "See? Turns out curved-moon trig isn't even scary once you stop flexing and actually let me play with it."
+                    },
+                    {
+                        speaker: 'YAZRA',
+                        portrait: 'yaz',
+                        text: "Hehe, keep talking like that and I'll make World 5 extra spicy. Check the CODEX terminal anytime to watch the whole Haversine equation snap together!"
+                    }
+                ]);
+            } else {
+                api.startDialogue([
+                    {
+                        speaker: 'YAZRA',
+                        portrait: 'yaz',
+                        text: "WHOA—all five worlds: SIN, COSIN, ARCSIN, VERSIN, and HAVERSIN, totally mastered! Okay big sis, I'm genuinely impressed."
+                    },
+                    {
+                        speaker: 'ZELL',
+                        portrait: 'zell',
+                        text: "Give me ANY moon's radius r and two lat/lon pins, and Miley and I can compute the exact surface arc in our sleep. Guess my little sister has to stop teasing me now."
+                    },
+                    {
+                        speaker: 'YAZRA',
+                        portrait: 'yaz',
+                        text: "Pfft, as if a little sister EVER stops teasing. Open the CODEX to admire your completed Haversine formula—or replay any world whenever you want!"
+                    }
+                ]);
+            }
+        }
+
+        function startMileyDialogue(api) {
+            const loadedCount = Array.from(Engine.worlds.keys()).filter(id => id !== 'hub').length;
+            api.startDialogue([
+                {
+                    speaker: 'MILEY NAV-AI',
+                    portrait: 'miley',
+                    text: `Thrusters idling at 100% neon-pink glow. ${loadedCount} world cartridge(s) docked, ${SaveSystem.completedCount()}/5 Haversine modules saved to memory.`,
+                    choices: [
+                        {
+                            label: 'Open Cartridge Bay',
+                            action: () => api.openCartridgeModal()
+                        },
+                        {
+                            label: 'Open Formula Codex',
+                            action: () => api.openCodexModal()
+                        },
+                        {
+                            label: 'Pat Dashboard',
+                            action: () => {
+                                SoundFX.play('blip_miley');
+                                Engine.spawnParticles(13.5 * TILE_SIZE, 14.5 * TILE_SIZE, '#ff4fa3', 18);
+                                Engine.notify('Miley purrs with a happy pink thruster flare!', '#ff4fa3');
+                            }
+                        }
+                    ]
+                }
+            ]);
+        }
+
+        /* =========================================================================
+           6. CLICK-THROUGH DIALOGUE SYSTEM (TYPEWRITER + PIXEL PORTRAITS + CHOICES)
+           ========================================================================= */
+        const Dialogue = {
+            active: false,
+            lines: [],
+            index: 0,
+            charCount: 0,
+            typingSpeed: 52, // characters per second
+            blipCooldown: 0,
+            onComplete: null,
+            els: {},
+
+            init() {
+                this.els = {
+                    overlay: document.getElementById('dialogue-overlay'),
+                    card: document.getElementById('dialogue-card'),
+                    portraitCanvas: document.getElementById('dialogue-portrait-canvas'),
+                    speaker: document.getElementById('dialogue-speaker'),
+                    counter: document.getElementById('dialogue-counter'),
+                    closeBtn: document.getElementById('dialogue-close-btn'),
+                    text: document.getElementById('dialogue-text'),
+                    choices: document.getElementById('dialogue-choices'),
+                    footer: document.getElementById('dialogue-footer')
+                };
+
+                // Click anywhere on the dialogue card to fast-forward or continue
+                this.els.card.addEventListener('click', (e) => {
+                    if (e.target && (e.target.closest('.dialogue-choices') || e.target.closest('.dialogue-close-btn'))) return;
+                    this.advance();
+                });
+
+                // Dedicated X button to dismiss any dialogue immediately
+                if (this.els.closeBtn) {
+                    this.els.closeBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        SoundFX.play('select');
+                        this.close();
+                    });
+                }
+            },
+
+            start(lines, onComplete = null) {
+                if (!lines || !lines.length) return;
+                this.active = true;
+                this.lines = lines;
+                this.index = 0;
+                this.onComplete = onComplete;
+                Engine.keys.clear();
+                Engine.touchDirs.clear();
+                this.els.overlay.classList.add('open');
+                this.showLine(0);
+            },
+
+            showLine(idx) {
+                this.index = idx;
+                this.charCount = 0;
+                this.blipCooldown = 0;
+
+                const line = this.lines[idx] || {};
+                const pKey = line.portrait || 'yaz';
+
+                this.els.speaker.textContent = line.speaker || 'TRANSMISSION';
+                this.els.speaker.style.color =
+                    pKey === 'zell' ? '#ff476f' :
+                    pKey === 'miley' ? '#ff4fa3' :
+                    pKey === 'yaz' ? '#ffb000' : '#00f5d4';
+
+                this.els.counter.textContent = `${idx + 1} / ${this.lines.length}`;
+                this.els.text.textContent = '';
+                this.els.choices.innerHTML = '';
+                this.els.footer.style.display = 'flex';
+
+                // Render crisp 24x24 pixel portrait
+                const pctx = this.els.portraitCanvas.getContext('2d');
+                pctx.imageSmoothingEnabled = false;
+                pctx.clearRect(0, 0, 24, 24);
+                if (PixelArt.portraits[pKey] && PixelArt.palettes[pKey]) {
+                    PixelArt.drawMatrix(pctx, PixelArt.portraits[pKey], PixelArt.palettes[pKey], 0, 0, 1);
+                }
+            },
+
+            onLineRevealed(line) {
+                if (line && Array.isArray(line.choices) && line.choices.length > 0 && this.els.choices.children.length === 0) {
+                    this.els.footer.style.display = 'none';
+                    line.choices.forEach((choice) => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'cyber-btn small magenta';
+                        btn.textContent = choice.label || 'Select';
+                        btn.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            SoundFX.play('select');
+                            this.close();
+                            if (typeof choice.action === 'function') {
+                                choice.action();
+                            }
+                        });
+                        this.els.choices.appendChild(btn);
+                    });
+                }
+            },
+
+            update(dt) {
+                if (!this.active) return;
+                const line = this.lines[this.index];
+                if (!line) return;
+
+                const fullText = String(line.text || '');
+                if (this.charCount < fullText.length) {
+                    const prev = Math.floor(this.charCount);
+                    this.charCount = Math.min(fullText.length, this.charCount + this.typingSpeed * dt);
+                    const cur = Math.floor(this.charCount);
+
+                    if (cur !== prev) {
+                        this.els.text.textContent = fullText.slice(0, cur);
+                        this.blipCooldown -= dt;
+                        if (this.blipCooldown <= 0) {
+                            this.blipCooldown = 0.055;
+                            const p = line.portrait;
+                            SoundFX.play(
+                                p === 'zell' ? 'blip_zell' :
+                                p === 'yaz' ? 'blip_yaz' :
+                                p === 'miley' ? 'blip_miley' : 'blip'
+                            );
+                        }
+                    }
+
+                    if (cur >= fullText.length) {
+                        this.onLineRevealed(line);
+                    }
+                }
+            },
+
+            advance() {
+                if (!this.active) return;
+                const line = this.lines[this.index];
+                if (!line) {
+                    this.close();
+                    return;
+                }
+
+                const fullText = String(line.text || '');
+                if (this.charCount < fullText.length) {
+                    this.charCount = fullText.length;
+                    this.els.text.textContent = fullText;
+                    this.onLineRevealed(line);
+                    return;
+                }
+
+                // Wait for explicit button click when choices are present
+                if (Array.isArray(line.choices) && line.choices.length > 0) {
+                    return;
+                }
+
+                SoundFX.play('select');
+                if (this.index + 1 < this.lines.length) {
+                    this.showLine(this.index + 1);
+                } else {
+                    this.close();
+                }
+            },
+
+            close() {
+                if (!this.active) return;
+                this.active = false;
+                this.els.overlay.classList.remove('open');
+                this.els.choices.innerHTML = '';
+                const cb = this.onComplete;
+                this.onComplete = null;
+                if (typeof cb === 'function') {
+                    cb();
+                }
+            }
+        };
+
+        /* =========================================================================
+           6B. HAVERSINE WORLD NEON-CYBER SVG LOGO GENERATOR
+           ========================================================================= */
+        function getHaversineLogoSVG(idPrefix = 'hwLogo') {
+            const gMoon = `${idPrefix}_moon`;
+            const gRing = `${idPrefix}_ring`;
+            const gTitle = `${idPrefix}_title`;
+            const gWorld = `${idPrefix}_world`;
+            const clipSphere = `${idPrefix}_clip`;
+
+            return `
+                <svg class="hw-logo-svg" viewBox="0 0 460 156" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Haversine World Logo">
+                    <defs>
+                        <radialGradient id="${gMoon}" cx="35%" cy="30%" r="70%">
+                            <stop offset="0%" stop-color="#2e1a5e" />
+                            <stop offset="55%" stop-color="#130b2b" />
+                            <stop offset="100%" stop-color="#070512" />
+                        </radialGradient>
+                        <linearGradient id="${gRing}" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#00f5d4" />
+                            <stop offset="50%" stop-color="#ff2a85" />
+                            <stop offset="100%" stop-color="#ffb000" />
+                        </linearGradient>
+                        <linearGradient id="${gTitle}" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#00f5d4" />
+                            <stop offset="52%" stop-color="#ff4fa3" />
+                            <stop offset="100%" stop-color="#ffb000" />
+                        </linearGradient>
+                        <linearGradient id="${gWorld}" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#ffe07d" />
+                            <stop offset="50%" stop-color="#ffffff" />
+                            <stop offset="100%" stop-color="#00f5d4" />
+                        </linearGradient>
+                        <clipPath id="${clipSphere}">
+                            <circle cx="72" cy="78" r="42" />
+                        </clipPath>
+                    </defs>
+
+                    <!-- Twinkling 4-point pixel stars -->
+                    <g fill="#ffffff" opacity="0.9">
+                        <path d="M22 26 h2 v4 h4 v2 h-4 v4 h-2 v-4 h-4 v-2 h4 z" fill="#00f5d4" />
+                        <path d="M126 24 h2 v3 h3 v2 h-3 v3 h-2 v-3 h-3 v-2 h3 z" fill="#ffb000" />
+                        <path d="M432 22 h2 v4 h4 v2 h-4 v4 h-2 v-4 h-4 v-2 h4 z" fill="#ff4fa3" />
+                        <rect x="14" y="114" width="3" height="3" fill="#ff4fa3" />
+                        <rect x="440" y="118" width="3" height="3" fill="#00f5d4" />
+                        <rect x="292" y="16" width="2" height="2" fill="#ffe07d" />
+                        <rect x="380" y="136" width="2" height="2" fill="#ffffff" />
+                    </g>
+
+                    <!-- Back half of orbital ring (behind globe) -->
+                    <g transform="rotate(-18 72 78)">
+                        <path d="M 12 78 A 60 18 0 0 1 132 78" fill="none" stroke="url(#${gRing})" stroke-width="2.5" opacity="0.55" />
+                    </g>
+
+                    <!-- Lunar Globe Base -->
+                    <circle cx="72" cy="78" r="42" fill="url(#${gMoon})" stroke="#00f5d4" stroke-width="2" />
+
+                    <!-- Perspective-aligned Latitude & Longitude Wireframe (clipped to sphere) -->
+                    <g clip-path="url(#${clipSphere})" fill="none" stroke="#00f5d4" stroke-width="1" opacity="0.34">
+                        <!-- Tilted Latitude Parallels (front-hemisphere perspective) -->
+                        <ellipse cx="72" cy="52" rx="34" ry="8" />
+                        <ellipse cx="72" cy="78" rx="42" ry="13" stroke-opacity="0.55" />
+                        <ellipse cx="72" cy="104" rx="34" ry="8" />
+                        <!-- Meridians converging at poles -->
+                        <line x1="72" y1="36" x2="72" y2="120" />
+                        <ellipse cx="72" cy="78" rx="16" ry="42" />
+                        <ellipse cx="72" cy="78" rx="31" ry="42" />
+                    </g>
+
+                    <!-- Front half of orbital ring (sweeping across front of globe) -->
+                    <g transform="rotate(-18 72 78)">
+                        <path d="M 132 78 A 60 18 0 0 1 12 78" fill="none" stroke="url(#${gRing})" stroke-width="3" stroke-linecap="round" />
+                        <circle cx="122" cy="87" r="3" fill="#ffb000" />
+                    </g>
+
+                    <!-- Retro Pixel Title Lockup -->
+                    <text x="148" y="68" font-family="'Press Start 2P', monospace" font-size="26" fill="#090616" dx="3" dy="3">HAVERSINE</text>
+                    <text x="148" y="68" font-family="'Press Start 2P', monospace" font-size="26" fill="url(#${gTitle})">HAVERSINE</text>
+
+                    <text x="150" y="106" font-family="'Press Start 2P', monospace" font-size="24" letter-spacing="4" fill="#090616" dx="3" dy="3">WORLD</text>
+                    <text x="150" y="106" font-family="'Press Start 2P', monospace" font-size="24" letter-spacing="4" fill="url(#${gWorld})">WORLD</text>
+
+                    <!-- Cyber accent divider bar -->
+                    <rect x="150" y="118" width="286" height="3" rx="1.5" fill="url(#${gRing})" opacity="0.9" />
+                    <text x="150" y="136" font-family="'Space Grotesk', sans-serif" font-size="11" font-weight="700" letter-spacing="2.4" fill="#9c92bc">
+                        LUNAR NAVIGATION ADVENTURE ENGINE
+                    </text>
+                </svg>
+            `;
+        }
+
+        /* =========================================================================
+           7. CORE GAME ENGINE (LOOP, PIXEL BUFFER, CARTRIDGES, PHYSICS, RENDERING)
+           ========================================================================= */
+        const Engine = {
+            canvas: null,
+            ctx: null,
+            pixelCanvas: null,
+            pixelCtx: null,
+            width: 0,
+            height: 0,
+            pixelScale: 2,
+            viewW: 320,
+            viewH: 200,
+            worlds: new Map(),
+            currentWorld: null,
+            player: {
+                x: 0,
+                y: 0,
+                speed: 78,
+                dir: 'down',
+                moving: false,
+                animTimer: 0,
+                stepTimer: 0
+            },
+            camera: { x: 0, y: 0, zoom: 1 },
+            keys: new Set(),
+            touchDirs: new Set(),
+            particles: [],
+            stars: [],
+            time: 0,
+            lastTs: 0,
+            modalOpen: false,
+            titleOpen: false,
+            hasLaunchedOnce: false,
+            nearestInteractable: null,
+
+            init() {
+                this.canvas = document.getElementById('game-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.pixelCanvas = document.createElement('canvas');
+                this.pixelCtx = this.pixelCanvas.getContext('2d');
+
+                VideoSettings.load();
+                SaveSystem.load();
+                Dialogue.init();
+
+                this.handleResize();
+                window.addEventListener('resize', () => this.handleResize());
+
+                this.generateStarfield();
+                this.bindInputs();
+                this.bindUI();
+
+                // Register built-in World 0 Hub & restore any cached drop-in cartridges
+                this.registerWorld(createHubWorld(), { silent: true });
+                this.restoreCachedCartridges();
+
+                // Boot directly into World 0 Hub behind the Title Overlay Modal
+                this.loadWorld('hub', { instant: true });
+                this.openTitleOverlay();
+            },
+
+            generateStarfield() {
+                const count = VideoSettings.data.starDensity === 'low' ? 48 : 135;
+                const colors = ['#ffffff', '#d8f9ff', '#ff99cc', '#ffe3a3', '#00f5d4', '#ff4fa3'];
+                this.stars = [];
+                for (let i = 0; i < count; i++) {
+                    const roll = Math.random();
+                    this.stars.push({
+                        x: Math.random(),
+                        y: Math.random(),
+                        parallax: 0.04 + Math.random() * 0.16,
+                        speed: 1.2 + Math.random() * 3.0,
+                        phase: Math.random() * Math.PI * 2,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        kind: roll < 0.16 ? 'sparkle' : roll < 0.30 ? 'big' : 'dot'
+                    });
+                }
+            },
+
+            handleResize() {
+                this.width = window.innerWidth;
+                this.height = window.innerHeight;
+                // Respect user's Pixel Scale video option, or pick optimal integer scale automatically
+                const mode = VideoSettings.data.pixelScaleMode;
+                if (mode === 'auto') {
+                    this.pixelScale = (this.width >= 1280 && this.height >= 800) ? 3 : 2;
+                } else {
+                    this.pixelScale = Math.max(1, Math.min(4, Number(mode) || 2));
+                }
+                this.viewW = Math.max(160, Math.ceil(this.width / this.pixelScale));
+                this.viewH = Math.max(120, Math.ceil(this.height / this.pixelScale));
+
+                this.pixelCanvas.width = this.viewW;
+                this.pixelCanvas.height = this.viewH;
+                this.pixelCtx.imageSmoothingEnabled = false;
+
+                // Match display canvas cleanly to CSS pixels and blit without smoothing
+                this.canvas.width = this.width;
+                this.canvas.height = this.height;
+                this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+                this.ctx.imageSmoothingEnabled = false;
+                this.camera.zoom = 1;
+            },
+
+            /* ---------------------------------------------------------------------
+               CARTRIDGE REGISTRATION & LOADING API
+               --------------------------------------------------------------------- */
+            registerWorld(worldDef, options = {}) {
+                if (!worldDef || !worldDef.id) {
+                    this.notify('Invalid cartridge: missing world id.', '#ff2547');
+                    return false;
+                }
+                this.worlds.set(worldDef.id, worldDef);
+                this.updateHUD();
+
+                if (!options.silent) {
+                    SoundFX.play('cartridge');
+                    this.notify(`Cartridge Docked: ${worldDef.title || worldDef.id}`, worldDef.accentColor || '#00f5d4');
+                    // Burst particles at the corresponding Hub Warp Pad if currently in Hub
+                    if (this.currentWorld && this.currentWorld.id === 'hub') {
+                        const pad = this.currentWorld.entities.find(e => e.worldId === worldDef.id);
+                        if (pad) {
+                            this.spawnParticles(pad.x * TILE_SIZE, pad.y * TILE_SIZE, worldDef.accentColor || '#00f5d4', 28);
+                        }
+                    }
+                }
+                return true;
+            },
+
+            executeCartridgeCode(code, filename = 'cartridge.js', persist = true) {
+                try {
+                    const beforeIds = new Set(this.worlds.keys());
+                    // Execute cartridge JS with HaversineEngine in global scope
+                    const runner = new Function('HaversineEngine', code);
+                    runner(window.HaversineEngine);
+
+                    const addedIds = Array.from(this.worlds.keys()).filter(id => !beforeIds.has(id));
+                    // Cache cartridge source so reload keeps docked worlds available
+                    if (persist) {
+                        this.cacheCartridgeSource(filename, code);
+                    }
+                    if (addedIds.length === 0) {
+                        this.notify(`Loaded ${filename} (updated existing world).`, '#ffb000');
+                    }
+                    this.updateHUD();
+                    return true;
+                } catch (err) {
+                    console.error('Cartridge execution error:', err);
+                    SoundFX.play('error');
+                    this.notify(`Cartridge Error (${filename}): ${err.message}`, '#ff2547');
+                    return false;
+                }
+            },
+
+            cacheCartridgeSource(filename, code) {
+                try {
+                    const raw = localStorage.getItem(CARTRIDGE_CACHE_KEY);
+                    const cache = raw ? JSON.parse(raw) : {};
+                    cache[filename] = code;
+                    localStorage.setItem(CARTRIDGE_CACHE_KEY, JSON.stringify(cache));
+                } catch (e) {
+                    // Ignore storage quota issues silently
+                }
+            },
+
+            restoreCachedCartridges() {
+                try {
+                    const raw = localStorage.getItem(CARTRIDGE_CACHE_KEY);
+                    if (!raw) return;
+                    const cache = JSON.parse(raw);
+                    Object.entries(cache).forEach(([filename, code]) => {
+                        try {
+                            const runner = new Function('HaversineEngine', code);
+                            runner(window.HaversineEngine);
+                        } catch (err) {
+                            console.warn(`Skipped cached cartridge ${filename}:`, err);
+                        }
+                    });
+                } catch (e) {
+                    // Ignore corrupted cache
+                }
+            },
+
+            clearCachedCartridges() {
+                try {
+                    localStorage.removeItem(CARTRIDGE_CACHE_KEY);
+                } catch (e) {}
+                // Keep only Hub
+                const hub = this.worlds.get('hub');
+                this.worlds.clear();
+                if (hub) this.worlds.set('hub', hub);
+                if (this.currentWorld && this.currentWorld.id !== 'hub') {
+                    this.loadWorld('hub');
+                }
+                this.updateHUD();
+                this.notify('Ejected all docked cartridges.', '#ffb000');
+            },
+
+            /* ---------------------------------------------------------------------
+               WORLD SWITCHING & COMPLETION
+               --------------------------------------------------------------------- */
+            loadWorld(worldId, options = {}) {
+                const target = this.worlds.get(worldId);
+                if (!target) {
+                    SoundFX.play('error');
+                    this.notify(`World "${worldId}" cartridge is not loaded yet.`, '#ff2547');
+                    return false;
+                }
+
+                const performSwitch = () => {
+                    if (this.currentWorld && typeof this.currentWorld.onExit === 'function') {
+                        try { this.currentWorld.onExit(this.getPublicAPI()); } catch (e) { console.error(e); }
+                    }
+                    Dialogue.close();
+                    this.closeModal();
+
+                    this.currentWorld = target;
+                    const spawn = (target.map && target.map.spawn) ? target.map.spawn : { x: 8, y: 8 };
+                    this.player.x = spawn.x * TILE_SIZE;
+                    this.player.y = spawn.y * TILE_SIZE;
+                    this.player.dir = 'down';
+                    this.particles = [];
+
+                    // Snap camera immediately
+                    this.camera.x = this.player.x;
+                    this.camera.y = this.player.y;
+
+                    SaveSystem.data.lastPlayedWorld = worldId;
+                    SaveSystem.save();
+                    this.updateHUD();
+
+                    if (typeof target.onEnter === 'function') {
+                        try { target.onEnter(this.getPublicAPI()); } catch (e) { console.error(e); }
+                    }
+                };
+
+                if (options.instant) {
+                    performSwitch();
+                } else {
+                    SoundFX.play('warp');
+                    const flash = document.getElementById('warp-flash');
+                    flash.classList.add('active');
+                    setTimeout(() => {
+                        performSwitch();
+                        setTimeout(() => flash.classList.remove('active'), 160);
+                    }, 220);
+                }
+                return true;
+            },
+
+            completeWorld(worldId, codexPayload = {}) {
+                const id = worldId || (this.currentWorld && this.currentWorld.id);
+                if (!id || id === 'hub') return;
+
+                SaveSystem.markComplete(id, codexPayload);
+                SoundFX.play('complete');
+                this.spawnParticles(this.player.x, this.player.y, '#ffb000', 36);
+                this.spawnParticles(this.player.x, this.player.y, '#00f5d4', 24);
+                this.updateHUD();
+
+                const slotMeta = WORLD_SLOTS.find(s => s.id === id);
+                this.notify(`MASTERED: ${slotMeta ? slotMeta.name : id}! Saved to Hub Codex.`, '#ffb000');
+            },
+
+            /* ---------------------------------------------------------------------
+               HUD, MODALS & NOTIFICATIONS
+               --------------------------------------------------------------------- */
+            updateHUD() {
+                const w = this.currentWorld;
+                if (w) {
+                    document.getElementById('hud-world-title').textContent = w.title || w.id.toUpperCase();
+                    document.getElementById('hud-world-sub').textContent = w.subtitle || '';
+                    document.getElementById('btn-hub').style.display = w.id === 'hub' ? 'none' : 'inline-flex';
+                }
+
+                // Render the 5 Haversine mastery pips
+                const pipsContainer = document.getElementById('mastery-pips');
+                pipsContainer.innerHTML = '';
+                WORLD_SLOTS.forEach(slot => {
+                    const pip = document.createElement('div');
+                    const done = SaveSystem.isComplete(slot.id);
+                    const loaded = this.worlds.has(slot.id);
+                    pip.className = `pip ${done ? 'done' : loaded ? 'loaded' : ''}`;
+                    pip.textContent = slot.short;
+                    pip.title = `${slot.name} — ${done ? 'COMPLETED' : loaded ? 'CARTRIDGE LOADED' : 'NEEDS CARTRIDGE'}`;
+                    pip.addEventListener('click', () => this.openCodexModal());
+                    pipsContainer.appendChild(pip);
+                });
+            },
+
+            notify(text, color = '#00f5d4') {
+                const stack = document.getElementById('toast-stack');
+                const item = document.createElement('div');
+                item.className = 'toast-item';
+                item.style.borderLeftColor = color;
+                item.textContent = text;
+                stack.appendChild(item);
+                setTimeout(() => {
+                    item.style.opacity = '0';
+                    item.style.transform = 'translateX(14px)';
+                    item.style.transition = 'all 0.25s ease';
+                    setTimeout(() => item.remove(), 260);
+                }, 3600);
+            },
+
+            openModal({ title, html, onMount }) {
+                this.modalOpen = true;
+                this.keys.clear();
+                this.touchDirs.clear();
+                document.getElementById('modal-title').textContent = title || 'TERMINAL';
+                const body = document.getElementById('modal-content');
+                body.innerHTML = html || '';
+                document.getElementById('modal-backdrop').classList.add('open');
+                if (typeof onMount === 'function') {
+                    onMount(body);
+                }
+            },
+
+            closeModal() {
+                this.modalOpen = false;
+                document.getElementById('modal-backdrop').classList.remove('open');
+            },
+
+            openTitleOverlay() {
+                this.titleOpen = true;
+                this.keys.clear();
+                this.touchDirs.clear();
+
+                // Render crisp SVG logo into the title modal
+                const logoSlot = document.getElementById('title-logo-slot');
+                if (logoSlot && !logoSlot.innerHTML.trim()) {
+                    logoSlot.innerHTML = getHaversineLogoSVG('titleLogo');
+                }
+
+                // Render 24x24 pixel portraits for Zell, Miley, and Yazra
+                const castList = [
+                    { id: 'title-cast-zell', key: 'zell' },
+                    { id: 'title-cast-miley', key: 'miley' },
+                    { id: 'title-cast-yaz', key: 'yaz' }
+                ];
+                castList.forEach(({ id, key }) => {
+                    const c = document.getElementById(id);
+                    if (!c) return;
+                    const pctx = c.getContext('2d');
+                    pctx.clearRect(0, 0, 24, 24);
+                    PixelArt.drawMatrix(pctx, PixelArt.portraits[key], PixelArt.palettes[key], 0, 0, 1);
+                });
+
+                // Update live status pill & primary CTA label
+                const doneCount = SaveSystem.completedCount();
+                const dockedCount = Array.from(this.worlds.keys()).filter(id => id !== 'hub').length;
+                const statusEl = document.getElementById('title-status-pill');
+                if (statusEl) {
+                    statusEl.innerHTML = `<span>${doneCount} / 5 WORLDS MASTERED</span><span>&bull;</span><span>${dockedCount} CARTRIDGE${dockedCount === 1 ? '' : 'S'} DOCKED</span>`;
+                }
+
+                const launchBtn = document.getElementById('title-launch-btn');
+                if (launchBtn) {
+                    launchBtn.innerHTML = this.hasLaunchedOnce
+                        ? '&#9654; RESUME ADVENTURE'
+                        : "&#9654; LAUNCH TO MILEY'S DOCK";
+                }
+
+                document.getElementById('title-overlay').classList.add('open');
+            },
+
+            closeTitleOverlay() {
+                if (!this.titleOpen) return;
+                this.titleOpen = false;
+                this.hasLaunchedOnce = true;
+                document.getElementById('title-overlay').classList.remove('open');
+                SoundFX.play('select');
+
+                // Kick off Yazra's first-visit greeting once Zell launches into the Hub
+                if (this.currentWorld && this.currentWorld.id === 'hub' && !SaveSystem.getFlag('metYazIntro')) {
+                    setTimeout(() => {
+                        if (this.currentWorld && this.currentWorld.id === 'hub' && !Dialogue.active && !this.modalOpen && !this.titleOpen) {
+                            startYazHubDialogue(this.getPublicAPI());
+                        }
+                    }, 320);
+                }
+            },
+
+            // Opens the Haversine Formula Codex Modal
+            openCodexModal() {
+                SoundFX.play('select');
+                const doneCount = SaveSystem.completedCount();
+
+                const token = (id, label, color) => {
+                    const unlocked = SaveSystem.isComplete(id);
+                    return `<span class="f-token ${unlocked ? 'unlocked' : ''}" style="${unlocked ? `border-color:${color}; color:${color}; background:${color}18;` : ''}">${unlocked ? label : '???'}</span>`;
+                };
+
+                const cardsHtml = WORLD_SLOTS.map(slot => {
+                    const saved = SaveSystem.data.completedWorlds[slot.id];
+                    const unlocked = Boolean(saved);
+                    return `
+                        <div class="slot-card ${unlocked ? 'complete' : ''}">
+                            <div class="slot-top">
+                                <span class="slot-tag" style="color:${slot.color};">${slot.code}</span>
+                                <span class="status-chip ${unlocked ? 'status-done' : 'status-empty'}">
+                                    ${unlocked ? '&#10003; MASTERED' : 'LOCKED'}
+                                </span>
+                            </div>
+                            <div style="font-weight:700; font-size:14px;">${slot.name}</div>
+                            <div style="font-size:12px; color:${slot.color}; font-weight:600;">${slot.concept}</div>
+                            <div style="font-size:13px; color:var(--text-dim); line-height:1.45;">
+                                ${unlocked
+                                    ? saved.summary
+                                    : 'Complete this world to unlock Zell\'s field notes on HOW and WHY this piece works.'}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                this.openModal({
+                    title: `HAVERSINE FORMULA CODEX (${doneCount}/5)`,
+                    html: `
+                        <div class="formula-banner">
+                            <div style="font-family:var(--font-pixel); font-size:9px; color:var(--neon-pink); margin-bottom:10px;">
+                                UNIVERSAL MOON DISTANCE EQUATION
+                            </div>
+                            <div class="formula-equation">
+                                d = 2r &middot;
+                                ${token('world3_arcsin', 'arcsin', '#ff2a85')}(&radic;[
+                                ${token('world5_haversin', 'hav(&Delta;&phi;)', '#ffd166')} +
+                                ${token('world2_cosin', 'cos(&phi;&#8321;)cos(&phi;&#8322;)', '#ffb000')} &middot;
+                                ${token('world5_haversin', 'hav(&Delta;&lambda;)', '#ffd166')}
+                                ])
+                            </div>
+                            <div style="margin-top:10px; font-size:12px; color:var(--text-dim);">
+                                Building blocks:
+                                ${token('world1_sin', 'sin(&theta;)', '#00f5d4')}
+                                &rarr;
+                                ${token('world4_versin', 'versin(&theta;) = 1 &minus; cos(&theta;)', '#ff2547')}
+                                &rarr;
+                                ${token('world5_haversin', 'hav(&theta;) = sin&sup2;(&theta;/2)', '#ffd166')}
+                            </div>
+                        </div>
+                        <div class="slot-grid">${cardsHtml}</div>
+                    `
+                });
+            },
+
+            // Opens the Cartridge Bay + Persistent Save Manager
+            openCartridgeModal(highlightWorldId = null) {
+                SoundFX.play('select');
+                const slotsHtml = WORLD_SLOTS.map(slot => {
+                    const loadedWorld = this.worlds.get(slot.id);
+                    const done = SaveSystem.isComplete(slot.id);
+                    const isHi = highlightWorldId === slot.id;
+                    return `
+                        <div class="slot-card ${done ? 'complete' : loadedWorld ? 'loaded' : ''}" style="${isHi ? 'box-shadow: 0 0 18px rgba(255,42,133,0.45);' : ''}">
+                            <div class="slot-top">
+                                <span class="slot-tag" style="color:${slot.color};">${slot.short} // ${slot.code}</span>
+                                <span class="status-chip ${done ? 'status-done' : loadedWorld ? 'status-ready' : 'status-empty'}">
+                                    ${done ? 'COMPLETED' : loadedWorld ? 'DOCKED' : 'EMPTY'}
+                                </span>
+                            </div>
+                            <div style="font-weight:700; font-size:14px;">${loadedWorld ? loadedWorld.title : slot.name}</div>
+                            <div style="font-size:12px; color:var(--text-dim);">
+                                Expected file: <code style="color:var(--neon-cyan);">${slot.id}.js</code>
+                            </div>
+                            <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap;">
+                                ${loadedWorld
+                                    ? `<button class="cyber-btn small magenta launch-world-btn" data-world="${slot.id}">&#9654; WARP IN</button>`
+                                    : `<button class="cyber-btn small pick-file-btn">&#128194; LOAD .JS</button>`
+                                }
+                                <button class="cyber-btn small toggle-done-btn" data-world="${slot.id}" title="Test Hub persistence toggle">
+                                    ${done ? '&#8634; UNMARK' : '&#10003; TEST CLEAR'}
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                this.openModal({
+                    title: "MILEY'S CARTRIDGE BAY & HUB SAVE MEMORY",
+                    html: `
+                        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; border-radius:14px; background:rgba(0,245,212,0.06); border:1px solid rgba(0,245,212,0.28);">
+                            <div style="font-size:13px; line-height:1.45;">
+                                <strong style="color:var(--neon-cyan);">Drop-in .JS Cartridges:</strong>
+                                Load generated world files via the button below, drag-and-drop them onto the game, or include <code style="color:var(--neon-amber);">&lt;script src="world1_sin.js"&gt;</code> at the bottom of this HTML.
+                            </div>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <button id="modal-load-file-btn" class="cyber-btn magenta">&#128194; LOAD .JS FILE</button>
+                                <button id="modal-eject-btn" class="cyber-btn small crimson">EJECT ALL</button>
+                            </div>
+                        </div>
+
+                        <div class="slot-grid">${slotsHtml}</div>
+
+                        <details style="border:1px solid rgba(255,255,255,0.1); border-radius:14px; padding:12px 14px; background:rgba(255,255,255,0.02);">
+                            <summary style="cursor:pointer; font-weight:700; font-size:13px; color:var(--neon-amber);">
+                                Paste Cartridge JS Directly (Handy in Preview Mode)
+                            </summary>
+                            <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
+                                <textarea id="paste-cartridge-code" class="code-input" placeholder="// Paste a world cartridge script calling HaversineEngine.registerWorld({...}) here"></textarea>
+                                <div>
+                                    <button id="run-pasted-cartridge-btn" class="cyber-btn small magenta">&#9889; DOCK PASTED CARTRIDGE</button>
+                                </div>
+                            </div>
+                        </details>
+
+                        <details style="border:1px solid rgba(255,255,255,0.1); border-radius:14px; padding:12px 14px; background:rgba(255,255,255,0.02);">
+                            <summary style="cursor:pointer; font-weight:700; font-size:13px; color:var(--neon-cyan);">
+                                Hub Save Memory Backup / Reset (Auto-saved in Browser)
+                            </summary>
+                            <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
+                                <div style="font-size:12px; color:var(--text-dim);">
+                                    World completions automatically persist in World 0 via <code>localStorage</code>. You can also copy/paste a save code across devices:
+                                </div>
+                                <textarea id="save-code-box" class="code-input" style="min-height:68px;">${SaveSystem.exportCode()}</textarea>
+                                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                    <button id="copy-save-btn" class="cyber-btn small">COPY SAVE CODE</button>
+                                    <button id="import-save-btn" class="cyber-btn small amber">IMPORT SAVE CODE</button>
+                                    <button id="reset-save-btn" class="cyber-btn small crimson">RESET HUB PROGRESS</button>
+                                </div>
+                            </div>
+                        </details>
+                    `,
+                    onMount: (root) => {
+                        const fileInput = document.getElementById('cartridge-file-input');
+
+                        root.querySelector('#modal-load-file-btn').addEventListener('click', () => fileInput.click());
+                        root.querySelectorAll('.pick-file-btn').forEach(btn => {
+                            btn.addEventListener('click', () => fileInput.click());
+                        });
+
+                        root.querySelectorAll('.launch-world-btn').forEach(btn => {
+                            btn.addEventListener('click', () => {
+                                const wid = btn.getAttribute('data-world');
+                                this.loadWorld(wid);
+                            });
+                        });
+
+                        root.querySelectorAll('.toggle-done-btn').forEach(btn => {
+                            btn.addEventListener('click', () => {
+                                const wid = btn.getAttribute('data-world');
+                                if (SaveSystem.isComplete(wid)) {
+                                    SaveSystem.unmarkComplete(wid);
+                                    this.updateHUD();
+                                    this.notify(`Reset completion for ${wid}`, '#ffb000');
+                                } else {
+                                    this.completeWorld(wid);
+                                }
+                                this.openCartridgeModal(wid);
+                            });
+                        });
+
+                        root.querySelector('#modal-eject-btn').addEventListener('click', () => {
+                            this.clearCachedCartridges();
+                            this.openCartridgeModal();
+                        });
+
+                        root.querySelector('#run-pasted-cartridge-btn').addEventListener('click', () => {
+                            const code = root.querySelector('#paste-cartridge-code').value;
+                            if (!code.trim()) {
+                                this.notify('Paste cartridge JS code first.', '#ff2547');
+                                return;
+                            }
+                            if (this.executeCartridgeCode(code, `pasted_${Date.now()}.js`, true)) {
+                                this.openCartridgeModal();
+                            }
+                        });
+
+                        root.querySelector('#copy-save-btn').addEventListener('click', () => {
+                            const box = root.querySelector('#save-code-box');
+                            box.select();
+                            try {
+                                document.execCommand('copy');
+                                this.notify('Save code copied to clipboard!', '#00f5d4');
+                            } catch (e) {
+                                this.notify('Select and copy the save code manually.', '#ffb000');
+                            }
+                        });
+
+                        root.querySelector('#import-save-btn').addEventListener('click', () => {
+                            try {
+                                SaveSystem.importCode(root.querySelector('#save-code-box').value);
+                                this.updateHUD();
+                                SoundFX.play('cartridge');
+                                this.notify('Hub save memory restored!', '#00f5d4');
+                                this.openCartridgeModal();
+                            } catch (err) {
+                                SoundFX.play('error');
+                                this.notify('Invalid save code.', '#ff2547');
+                            }
+                        });
+
+                        root.querySelector('#reset-save-btn').addEventListener('click', () => {
+                            SaveSystem.resetAll();
+                            this.updateHUD();
+                            SoundFX.play('error');
+                            this.notify('Hub progress wiped clean.', '#ff2547');
+                            this.openCartridgeModal();
+                        });
+                    }
+                });
+            },
+
+            // Opens the Game Menu (Restart, Video Options, Audio/Controls & New Game)
+            openMenuModal() {
+                SoundFX.play('select');
+                const v = VideoSettings.data;
+                const inHub = !this.currentWorld || this.currentWorld.id === 'hub';
+                const touchActive = document.getElementById('touch-controls').classList.contains('active');
+                const isFs = Boolean(document.fullscreenElement);
+
+                const scaleBtn = (val, label) => {
+                    const active = String(v.pixelScaleMode) === String(val) ? 'active-opt' : '';
+                    return `<button type="button" class="cyber-btn small scale-opt-btn ${active}" data-scale="${val}">${label}</button>`;
+                };
+
+                this.openModal({
+                    title: 'HAVERSINE WORLD // SYSTEM MENU',
+                    html: `
+                        <div class="menu-logo-banner">
+                            <div class="hw-logo-wrap">${getHaversineLogoSVG('menuLogo')}</div>
+                            <div style="font-size: 11px; color: var(--text-dim);">
+                                Lunar Engine v1.0 &bull; ${SaveSystem.completedCount()}/5 Haversine Modules Mastered
+                            </div>
+                        </div>
+
+                        <div class="menu-section">
+                            <div class="menu-section-title">NAVIGATION &amp; SESSION</div>
+                            <div class="menu-btn-group">
+                                <button id="menu-resume-btn" type="button" class="cyber-btn magenta">&#9654; RESUME</button>
+                                <button id="menu-title-btn" type="button" class="cyber-btn">&#10022; TITLE SCREEN</button>
+                                <button id="menu-restart-world-btn" type="button" class="cyber-btn amber">&#8635; RESTART CURRENT WORLD</button>
+                                ${inHub ? '' : `<button id="menu-return-hub-btn" type="button" class="cyber-btn">&#8962; RETURN TO HUB (WORLD 0)</button>`}
+                                <button id="menu-codex-btn" type="button" class="cyber-btn">&#9733; FORMULA CODEX</button>
+                                <button id="menu-cartridges-btn" type="button" class="cyber-btn">&#128190; CARTRIDGE BAY</button>
+                            </div>
+                        </div>
+
+                        <div class="menu-section">
+                            <div class="menu-section-title">VIDEO OPTIONS</div>
+
+                            <div class="menu-row">
+                                <div>
+                                    <div class="menu-label">Pixel Resolution Scale</div>
+                                    <div class="menu-sublabel">Adjust retro pixel chunkiness &amp; camera zoom</div>
+                                </div>
+                                <div class="menu-btn-group">
+                                    ${scaleBtn('auto', 'AUTO')}
+                                    ${scaleBtn(1, '1X')}
+                                    ${scaleBtn(2, '2X')}
+                                    ${scaleBtn(3, '3X')}
+                                    ${scaleBtn(4, '4X')}
+                                </div>
+                            </div>
+
+                            <div class="menu-row">
+                                <div>
+                                    <div class="menu-label">CRT Cyber Scanlines</div>
+                                    <div class="menu-sublabel">Subtle horizontal arcade monitor lines</div>
+                                </div>
+                                <div class="menu-btn-group">
+                                    <button id="menu-scanlines-btn" type="button" class="cyber-btn small ${v.scanlines ? 'active-opt' : ''}">
+                                        ${v.scanlines ? 'SCANLINES: ON' : 'SCANLINES: OFF'}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="menu-row">
+                                <div>
+                                    <div class="menu-label">Starfield &amp; Nebula FX</div>
+                                    <div class="menu-sublabel">Twinkly space background density</div>
+                                </div>
+                                <div class="menu-btn-group">
+                                    <button id="menu-stars-high" type="button" class="cyber-btn small ${v.starDensity === 'high' ? 'active-opt' : ''}">HIGH</button>
+                                    <button id="menu-stars-low" type="button" class="cyber-btn small ${v.starDensity === 'low' ? 'active-opt' : ''}">LOW</button>
+                                </div>
+                            </div>
+
+                            <div class="menu-row">
+                                <div>
+                                    <div class="menu-label">Display Mode</div>
+                                    <div class="menu-sublabel">Expand Haversine World to fill your screen</div>
+                                </div>
+                                <div class="menu-btn-group">
+                                    <button id="menu-fullscreen-btn" type="button" class="cyber-btn small ${isFs ? 'active-opt' : ''}">
+                                        ${isFs ? '&#10530; EXIT FULLSCREEN' : '&#9974; FULLSCREEN'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="menu-section">
+                            <div class="menu-section-title">AUDIO &amp; CONTROLS</div>
+                            <div class="menu-row">
+                                <div>
+                                    <div class="menu-label">Retro Synth SFX</div>
+                                    <div class="menu-sublabel">Dialogue blips, footsteps &amp; warp chimes</div>
+                                </div>
+                                <button id="menu-sfx-btn" type="button" class="cyber-btn small ${SoundFX.enabled ? 'active-opt' : ''}">
+                                    ${SoundFX.enabled ? 'SFX: ON' : 'SFX: OFF'}
+                                </button>
+                            </div>
+                            <div class="menu-row">
+                                <div>
+                                    <div class="menu-label">On-Screen Touch D-Pad</div>
+                                    <div class="menu-sublabel">Show virtual pad for tablets &amp; touchscreens</div>
+                                </div>
+                                <button id="menu-touch-btn" type="button" class="cyber-btn small ${touchActive ? 'active-opt' : ''}">
+                                    ${touchActive ? 'D-PAD: SHOWN' : 'D-PAD: HIDDEN'}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="menu-section" style="border-color: rgba(255, 37, 71, 0.35);">
+                            <div class="menu-section-title" style="color: var(--neon-crimson);">NEW GAME / FULL RESTART</div>
+                            <div class="menu-row">
+                                <div>
+                                    <div class="menu-label">Reset All Hub Progress</div>
+                                    <div class="menu-sublabel">Clears completed worlds &amp; replays Yazra's intro (keeps docked cartridges)</div>
+                                </div>
+                                <div id="menu-wipe-controls" class="menu-btn-group">
+                                    <button id="menu-newgame-btn" type="button" class="cyber-btn small crimson">RESTART FULL GAME</button>
+                                </div>
+                            </div>
+                        </div>
+                    `,
+                    onMount: (root) => {
+                        root.querySelector('#menu-resume-btn').addEventListener('click', () => {
+                            SoundFX.play('select');
+                            this.closeModal();
+                        });
+
+                        root.querySelector('#menu-title-btn').addEventListener('click', () => {
+                            SoundFX.play('select');
+                            this.closeModal();
+                            this.openTitleOverlay();
+                        });
+
+                        root.querySelector('#menu-restart-world-btn').addEventListener('click', () => {
+                            const wid = this.currentWorld ? this.currentWorld.id : 'hub';
+                            this.loadWorld(wid);
+                            this.notify(`Restarted ${this.currentWorld.title || wid}`, '#ffb000');
+                        });
+
+                        const hubBtn = root.querySelector('#menu-return-hub-btn');
+                        if (hubBtn) {
+                            hubBtn.addEventListener('click', () => this.loadWorld('hub'));
+                        }
+
+                        root.querySelector('#menu-codex-btn').addEventListener('click', () => this.openCodexModal());
+                        root.querySelector('#menu-cartridges-btn').addEventListener('click', () => this.openCartridgeModal());
+
+                        // Video: Pixel Scale
+                        root.querySelectorAll('.scale-opt-btn').forEach(btn => {
+                            btn.addEventListener('click', () => {
+                                const raw = btn.getAttribute('data-scale');
+                                const val = raw === 'auto' ? 'auto' : Number(raw);
+                                VideoSettings.set('pixelScaleMode', val);
+                                this.handleResize();
+                                SoundFX.play('select');
+                                this.openMenuModal();
+                            });
+                        });
+
+                        // Video: Scanlines
+                        root.querySelector('#menu-scanlines-btn').addEventListener('click', () => {
+                            VideoSettings.set('scanlines', !VideoSettings.data.scanlines);
+                            SoundFX.play('select');
+                            this.openMenuModal();
+                        });
+
+                        // Video: Starfield density
+                        root.querySelector('#menu-stars-high').addEventListener('click', () => {
+                            VideoSettings.set('starDensity', 'high');
+                            this.generateStarfield();
+                            SoundFX.play('select');
+                            this.openMenuModal();
+                        });
+                        root.querySelector('#menu-stars-low').addEventListener('click', () => {
+                            VideoSettings.set('starDensity', 'low');
+                            this.generateStarfield();
+                            SoundFX.play('select');
+                            this.openMenuModal();
+                        });
+
+                        // Video: Fullscreen toggle
+                        root.querySelector('#menu-fullscreen-btn').addEventListener('click', async () => {
+                            SoundFX.play('select');
+                            try {
+                                if (!document.fullscreenElement) {
+                                    await document.documentElement.requestFullscreen();
+                                } else {
+                                    await document.exitFullscreen();
+                                }
+                                setTimeout(() => {
+                                    this.handleResize();
+                                    if (this.modalOpen) this.openMenuModal();
+                                }, 120);
+                            } catch (err) {
+                                this.notify('Fullscreen blocked by browser preview frame.', '#ffb000');
+                            }
+                        });
+
+                        // Audio toggle
+                        root.querySelector('#menu-sfx-btn').addEventListener('click', () => {
+                            SoundFX.enabled = !SoundFX.enabled;
+                            document.getElementById('btn-audio').innerHTML = SoundFX.enabled ? '&#128266; SFX: ON' : '&#128263; SFX: OFF';
+                            if (SoundFX.enabled) SoundFX.play('select');
+                            this.openMenuModal();
+                        });
+
+                        // Touch D-pad toggle
+                        root.querySelector('#menu-touch-btn').addEventListener('click', () => {
+                            document.getElementById('touch-controls').classList.toggle('active');
+                            SoundFX.play('select');
+                            this.openMenuModal();
+                        });
+
+                        // Safe inline 2-step confirmation for full game restart
+                        root.querySelector('#menu-newgame-btn').addEventListener('click', () => {
+                            SoundFX.play('select');
+                            const box = root.querySelector('#menu-wipe-controls');
+                            box.innerHTML = `
+                                <button id="menu-confirm-wipe-btn" type="button" class="cyber-btn small crimson">&#9888; CONFIRM WIPE &amp; RESTART</button>
+                                <button id="menu-cancel-wipe-btn" type="button" class="cyber-btn small">CANCEL</button>
+                            `;
+                            box.querySelector('#menu-cancel-wipe-btn').addEventListener('click', () => this.openMenuModal());
+                            box.querySelector('#menu-confirm-wipe-btn').addEventListener('click', () => {
+                                SaveSystem.resetAll();
+                                this.updateHUD();
+                                this.loadWorld('hub');
+                                this.notify('New Game started! Welcome back to Miley\'s Dock.', '#ff4fa3');
+                            });
+                        });
+                    }
+                });
+            },
+
+            /* ---------------------------------------------------------------------
+               INPUTS, DRAG-AND-DROP CARTRIDGES & TOUCH CONTROLS
+               --------------------------------------------------------------------- */
+            bindInputs() {
+                window.addEventListener('keydown', (e) => {
+                    // Allow typing inside inputs/textareas in modals
+                    if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) {
+                        return;
+                    }
+
+                    const key = e.key.toLowerCase();
+
+                    if (key === 'escape') {
+                        if (this.modalOpen) this.closeModal();
+                        else if (this.titleOpen) this.closeTitleOverlay();
+                        else if (Dialogue.active) Dialogue.close();
+                        else this.openMenuModal();
+                        return;
+                    }
+
+                    if (this.modalOpen) return;
+
+                    if (this.titleOpen) {
+                        if (key === ' ' || key === 'enter') {
+                            e.preventDefault();
+                            this.closeTitleOverlay();
+                        }
+                        return;
+                    }
+
+                    if (key === ' ' || key === 'enter' || key === 'e') {
+                        e.preventDefault();
+                        if (Dialogue.active) {
+                            Dialogue.advance();
+                        } else {
+                            this.triggerInteract();
+                        }
+                        return;
+                    }
+
+                    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(key)) {
+                        e.preventDefault();
+                        this.keys.add(key);
+                    }
+                });
+
+                window.addEventListener('keyup', (e) => {
+                    this.keys.delete(e.key.toLowerCase());
+                });
+
+                window.addEventListener('blur', () => {
+                    this.keys.clear();
+                    this.touchDirs.clear();
+                });
+
+                // Clicking directly on an NPC / Warp Pad / Miley interacts when nearby (or clicks through dialogue)
+                this.canvas.addEventListener('click', (e) => {
+                    if (this.modalOpen || this.titleOpen) return;
+                    if (Dialogue.active) {
+                        Dialogue.advance();
+                        return;
+                    }
+                    const rect = this.canvas.getBoundingClientRect();
+                    const sx = (e.clientX - rect.left) / this.pixelScale;
+                    const sy = (e.clientY - rect.top) / this.pixelScale;
+                    const worldX = sx - this.viewW / 2 + Math.round(this.camera.x);
+                    const worldY = sy - this.viewH / 2 + Math.round(this.camera.y);
+
+                    const clicked = this.findEntityAt(worldX, worldY, 32);
+                    if (clicked && typeof clicked.onInteract === 'function') {
+                        SoundFX.play('select');
+                        clicked.onInteract(this.getPublicAPI());
+                    }
+                });
+
+                // Drag & drop .js files anywhere onto the viewport
+                const dropOverlay = document.getElementById('drop-zone-overlay');
+                let dragDepth = 0;
+
+                window.addEventListener('dragenter', (e) => {
+                    e.preventDefault();
+                    dragDepth++;
+                    dropOverlay.classList.add('active');
+                });
+                window.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                });
+                window.addEventListener('dragleave', (e) => {
+                    e.preventDefault();
+                    dragDepth = Math.max(0, dragDepth - 1);
+                    if (dragDepth === 0) dropOverlay.classList.remove('active');
+                });
+                window.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dragDepth = 0;
+                    dropOverlay.classList.remove('active');
+                    if (e.dataTransfer && e.dataTransfer.files) {
+                        this.readCartridgeFiles(e.dataTransfer.files);
+                    }
+                });
+            },
+
+            readCartridgeFiles(fileList) {
+                Array.from(fileList).forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        this.executeCartridgeCode(String(reader.result || ''), file.name, true);
+                        if (this.modalOpen) this.openCartridgeModal();
+                    };
+                    reader.onerror = () => {
+                        this.notify(`Could not read ${file.name}`, '#ff2547');
+                    };
+                    reader.readAsText(file);
+                });
+            },
+
+            bindUI() {
+                document.getElementById('btn-hub').addEventListener('click', () => this.loadWorld('hub'));
+                document.getElementById('btn-codex').addEventListener('click', () => this.openCodexModal());
+                document.getElementById('btn-cartridges').addEventListener('click', () => this.openCartridgeModal());
+                document.getElementById('btn-menu').addEventListener('click', () => this.openMenuModal());
+
+                // Haversine World Title Overlay controls
+                document.getElementById('title-launch-btn').addEventListener('click', () => this.closeTitleOverlay());
+                document.getElementById('title-codex-btn').addEventListener('click', () => this.openCodexModal());
+                document.getElementById('title-cartridges-btn').addEventListener('click', () => this.openCartridgeModal());
+                document.getElementById('title-menu-btn').addEventListener('click', () => this.openMenuModal());
+                document.getElementById('title-overlay').addEventListener('click', (e) => {
+                    if (e.target.id === 'title-overlay' && this.hasLaunchedOnce) {
+                        this.closeTitleOverlay();
+                    }
+                });
+
+                const audioBtn = document.getElementById('btn-audio');
+                audioBtn.addEventListener('click', () => {
+                    SoundFX.enabled = !SoundFX.enabled;
+                    audioBtn.innerHTML = SoundFX.enabled ? '&#128266; SFX: ON' : '&#128263; SFX: OFF';
+                    if (SoundFX.enabled) SoundFX.play('select');
+                });
+
+                document.getElementById('modal-close-btn').addEventListener('click', () => this.closeModal());
+                document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+                    if (e.target.id === 'modal-backdrop') this.closeModal();
+                });
+
+                document.getElementById('interact-prompt-btn').addEventListener('click', () => this.triggerInteract());
+
+                document.getElementById('cartridge-file-input').addEventListener('change', (e) => {
+                    if (e.target.files && e.target.files.length) {
+                        this.readCartridgeFiles(e.target.files);
+                        e.target.value = '';
+                    }
+                });
+
+                // Touch controls toggle & bindings
+                const touchEl = document.getElementById('touch-controls');
+                const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+                if (isTouchDevice && window.innerWidth < 900) {
+                    touchEl.classList.add('active');
+                }
+                document.getElementById('btn-touch-toggle').addEventListener('click', () => {
+                    touchEl.classList.toggle('active');
+                    SoundFX.play('select');
+                });
+
+                touchEl.querySelectorAll('.pad-btn').forEach(btn => {
+                    const dir = btn.getAttribute('data-dir');
+                    const onStart = (e) => {
+                        e.preventDefault();
+                        this.touchDirs.add(dir);
+                        btn.classList.add('pressed');
+                    };
+                    const onEnd = (e) => {
+                        e.preventDefault();
+                        this.touchDirs.delete(dir);
+                        btn.classList.remove('pressed');
+                    };
+                    btn.addEventListener('touchstart', onStart, { passive: false });
+                    btn.addEventListener('touchend', onEnd, { passive: false });
+                    btn.addEventListener('touchcancel', onEnd, { passive: false });
+                    btn.addEventListener('mousedown', onStart);
+                    btn.addEventListener('mouseup', onEnd);
+                    btn.addEventListener('mouseleave', onEnd);
+                });
+
+                document.getElementById('touch-action-btn').addEventListener('click', () => {
+                    if (Dialogue.active) Dialogue.advance();
+                    else this.triggerInteract();
+                });
+            },
+
+            /* ---------------------------------------------------------------------
+               PHYSICS, MOVEMENT, COLLISION & INTERACTION
+               --------------------------------------------------------------------- */
+            isTileSolid(tx, ty) {
+                const map = this.currentWorld && this.currentWorld.map;
+                if (!map || !map.tiles) return false;
+                if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) return true;
+                const tile = map.tiles[ty][tx];
+                // Tiles 0 (space void) and 2 (railing/wall) block movement
+                return tile === 0 || tile === 2;
+            },
+
+            collidesAt(px, py) {
+                const half = 6;
+                const checks = [
+                    [px - half, py - half],
+                    [px + half, py - half],
+                    [px - half, py + half],
+                    [px + half, py + half]
+                ];
+                for (const [cx, cy] of checks) {
+                    if (this.isTileSolid(Math.floor(cx / TILE_SIZE), Math.floor(cy / TILE_SIZE))) {
+                        return true;
+                    }
+                }
+                // Check solid entities (like Miley's hull)
+                const entities = (this.currentWorld && this.currentWorld.entities) || [];
+                for (const ent of entities) {
+                    if (!ent.solid) continue;
+                    const ex = ent.x * TILE_SIZE;
+                    const ey = ent.y * TILE_SIZE;
+                    const hw = (ent.solidHalfW || 0.6) * TILE_SIZE;
+                    const hh = (ent.solidHalfH || 0.6) * TILE_SIZE;
+                    if (Math.abs(px - ex) < hw + half && Math.abs(py - ey) < hh + half) {
+                        return true;
+                    }
+                }
+                return false;
+            },
+
+            findEntityAt(wx, wy, maxDistPx = 32) {
+                const entities = (this.currentWorld && this.currentWorld.entities) || [];
+                let best = null;
+                let bestD = Infinity;
+                for (const ent of entities) {
+                    const dx = wx - ent.x * TILE_SIZE;
+                    const dy = wy - ent.y * TILE_SIZE;
+                    const d = Math.hypot(dx, dy);
+                    const reach = Math.max(maxDistPx, (ent.radius || 1.4) * TILE_SIZE);
+                    if (d <= reach && d < bestD) {
+                        bestD = d;
+                        best = ent;
+                    }
+                }
+                return best;
+            },
+
+            triggerInteract() {
+                if (this.nearestInteractable && typeof this.nearestInteractable.onInteract === 'function') {
+                    SoundFX.play('select');
+                    this.nearestInteractable.onInteract(this.getPublicAPI());
+                }
+            },
+
+            spawnParticles(x, y, color = '#00f5d4', count = 16) {
+                for (let i = 0; i < count; i++) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const spd = 18 + Math.random() * 58;
+                    this.particles.push({
+                        x,
+                        y,
+                        vx: Math.cos(ang) * spd,
+                        vy: Math.sin(ang) * spd,
+                        life: 0.38 + Math.random() * 0.42,
+                        maxLife: 0.8,
+                        size: Math.random() < 0.6 ? 1 : 2,
+                        color
+                    });
+                }
+            },
+
+            update(dt) {
+                this.time += dt;
+                Dialogue.update(dt);
+
+                // Player movement when not locked by dialogue, modal, or title overlay
+                let dx = 0;
+                let dy = 0;
+                if (!Dialogue.active && !this.modalOpen && !this.titleOpen) {
+                    if (this.keys.has('w') || this.keys.has('arrowup') || this.touchDirs.has('up')) dy -= 1;
+                    if (this.keys.has('s') || this.keys.has('arrowdown') || this.touchDirs.has('down')) dy += 1;
+                    if (this.keys.has('a') || this.keys.has('arrowleft') || this.touchDirs.has('left')) dx -= 1;
+                    if (this.keys.has('d') || this.keys.has('arrowright') || this.touchDirs.has('right')) dx += 1;
+                }
+
+                if (dx !== 0 || dy !== 0) {
+                    const len = Math.hypot(dx, dy);
+                    dx /= len;
+                    dy /= len;
+
+                    if (Math.abs(dx) > Math.abs(dy)) {
+                        this.player.dir = dx < 0 ? 'left' : 'right';
+                    } else {
+                        this.player.dir = dy < 0 ? 'up' : 'down';
+                    }
+
+                    const stepX = this.player.x + dx * this.player.speed * dt;
+                    const stepY = this.player.y + dy * this.player.speed * dt;
+
+                    if (!this.collidesAt(stepX, this.player.y)) this.player.x = stepX;
+                    if (!this.collidesAt(this.player.x, stepY)) this.player.y = stepY;
+
+                    this.player.moving = true;
+                    this.player.animTimer += dt * 8;
+                    this.player.stepTimer += dt;
+                    if (this.player.stepTimer >= 0.28) {
+                        this.player.stepTimer = 0;
+                        SoundFX.play('step');
+                    }
+                } else {
+                    this.player.moving = false;
+                }
+
+                // Smooth camera tracking
+                this.camera.x += (this.player.x - this.camera.x) * Math.min(1, dt * 8);
+                this.camera.y += (this.player.y - this.camera.y) * Math.min(1, dt * 8);
+
+                // Nearest interactable detection
+                this.nearestInteractable = this.findEntityAt(this.player.x, this.player.y, 32);
+                const promptEl = document.getElementById('interact-prompt');
+                if (this.nearestInteractable && !Dialogue.active && !this.modalOpen && !this.titleOpen) {
+                    const rawLabel = this.nearestInteractable.label;
+                    const labelText = typeof rawLabel === 'function' ? rawLabel() : (rawLabel || 'Interact');
+                    document.getElementById('interact-prompt-label').textContent = labelText;
+                    promptEl.classList.add('visible');
+                } else {
+                    promptEl.classList.remove('visible');
+                }
+
+                // Update particles
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.life -= dt;
+                    if (p.life <= 0) this.particles.splice(i, 1);
+                }
+
+                // World cartridge custom update hook
+                if (this.currentWorld && typeof this.currentWorld.onUpdate === 'function') {
+                    try {
+                        this.currentWorld.onUpdate(dt, this.getPublicAPI());
+                    } catch (e) {
+                        console.error('World onUpdate error:', e);
+                    }
+                }
+            },
+
+            /* ---------------------------------------------------------------------
+               LOW-RES PIXEL ART RENDERING PIPELINE
+               Everything renders 1:1 to pixelCanvas then scales crisply to screen!
+               --------------------------------------------------------------------- */
+            render() {
+                const pctx = this.pixelCtx;
+                pctx.imageSmoothingEnabled = false;
+
+                // Deep space obsidian void
+                pctx.fillStyle = '#070511';
+                pctx.fillRect(0, 0, this.viewW, this.viewH);
+
+                // 1. Twinkly Pixel Starfield + Stepped Cyber Nebula
+                this.renderStarfield(pctx);
+
+                if (!this.currentWorld) return;
+
+                const camX = Math.round(this.camera.x);
+                const camY = Math.round(this.camera.y);
+                const offX = Math.floor(this.viewW / 2) - camX;
+                const offY = Math.floor(this.viewH / 2) - camY;
+
+                pctx.save();
+                pctx.translate(offX, offY);
+
+                // 2. Crisp Pixel Map Tiles
+                this.renderMap(pctx, this.currentWorld);
+
+                // 3. World custom underlay/overlay hook (before entities)
+                if (typeof this.currentWorld.onRender === 'function') {
+                    try {
+                        this.currentWorld.onRender(pctx, this.camera, this.getPublicAPI());
+                    } catch (e) {
+                        console.error('World onRender error:', e);
+                    }
+                }
+
+                // 4. Depth-sorted Entities + Player (Y-sorting for crisp top-down overlap)
+                const drawList = [];
+                const entities = this.currentWorld.entities || [];
+                for (const ent of entities) {
+                    drawList.push({
+                        y: ent.y * TILE_SIZE,
+                        draw: () => this.renderEntity(pctx, ent)
+                    });
+                }
+                drawList.push({
+                    y: this.player.y,
+                    draw: () => this.renderZell(pctx)
+                });
+
+                drawList.sort((a, b) => a.y - b.y);
+                for (const item of drawList) item.draw();
+
+                // 5. Crisp Pixel Particles
+                for (const p of this.particles) {
+                    const alpha = Math.max(0, p.life / p.maxLife);
+                    pctx.globalAlpha = Math.ceil(alpha * 4) / 4; // stepped retro fade
+                    pctx.fillStyle = p.color;
+                    pctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+                }
+                pctx.globalAlpha = 1;
+
+                pctx.restore();
+
+                // 6. Blit low-res pixel buffer crisply to the full viewport canvas
+                this.ctx.imageSmoothingEnabled = false;
+                this.ctx.clearRect(0, 0, this.width, this.height);
+                this.ctx.drawImage(
+                    this.pixelCanvas,
+                    0, 0, this.viewW, this.viewH,
+                    0, 0, this.viewW * this.pixelScale, this.viewH * this.pixelScale
+                );
+            },
+
+            renderStarfield(ctx) {
+                // Stepped retro pixel nebula bands (pink & cyan cyber atmosphere)
+                if (VideoSettings.data.starDensity !== 'low') {
+                    const nx = Math.floor(this.viewW * 0.74);
+                    const ny = Math.floor(this.viewH * 0.22);
+                    PixelArt.drawPixelEllipse(ctx, nx, ny, 96, 54, 'rgba(255, 42, 133, 0.06)');
+                    PixelArt.drawPixelEllipse(ctx, nx, ny, 56, 32, 'rgba(255, 42, 133, 0.08)');
+                    PixelArt.drawPixelEllipse(ctx, Math.floor(this.viewW * 0.24), Math.floor(this.viewH * 0.76), 72, 40, 'rgba(0, 245, 212, 0.05)');
+                }
+
+                // Crisp twinkly pixel stars (dots + 4-point retro sparkles!)
+                for (const s of this.stars) {
+                    const sx = Math.floor((((s.x * this.viewW - this.camera.x * s.parallax) % this.viewW) + this.viewW) % this.viewW);
+                    const sy = Math.floor((((s.y * this.viewH - this.camera.y * s.parallax) % this.viewH) + this.viewH) % this.viewH);
+                    const twinkle = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(this.time * s.speed + s.phase));
+                    ctx.globalAlpha = Math.ceil(twinkle * 4) / 4;
+                    ctx.fillStyle = s.color;
+
+                    if (s.kind === 'sparkle' && twinkle > 0.68) {
+                        // Cute 4-point pixel star twinkle
+                        ctx.fillRect(sx, sy, 1, 1);
+                        ctx.fillRect(sx - 1, sy, 1, 1);
+                        ctx.fillRect(sx + 1, sy, 1, 1);
+                        ctx.fillRect(sx, sy - 1, 1, 1);
+                        ctx.fillRect(sx, sy + 1, 1, 1);
+                    } else if (s.kind === 'big') {
+                        ctx.fillRect(sx, sy, 2, 2);
+                    } else {
+                        ctx.fillRect(sx, sy, 1, 1);
+                    }
+                }
+                ctx.globalAlpha = 1;
+            },
+
+            renderMap(ctx, world) {
+                const map = world.map;
+                if (!map || !map.tiles) return;
+                const accent = world.accentColor || '#00f5d4';
+                const pulseStep = Math.floor(this.time * 3) % 2;
+
+                for (let y = 0; y < map.height; y++) {
+                    for (let x = 0; x < map.width; x++) {
+                        const tile = map.tiles[y][x];
+                        if (tile === 0) continue; // Open starry void
+
+                        const px = x * TILE_SIZE;
+                        const py = y * TILE_SIZE;
+
+                        if (tile === 1) {
+                            // Crisp pixel-beveled dark lunar deck plate
+                            ctx.fillStyle = ((x + y) % 2 === 0) ? '#131024' : '#17132c';
+                            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                            // Pixel bevel highlight & seam
+                            ctx.fillStyle = '#201a3b';
+                            ctx.fillRect(px, py, TILE_SIZE, 1);
+                            ctx.fillRect(px, py, 1, TILE_SIZE);
+                            ctx.fillStyle = '#0b0917';
+                            ctx.fillRect(px, py + TILE_SIZE - 1, TILE_SIZE, 1);
+                            ctx.fillRect(px + TILE_SIZE - 1, py, 1, TILE_SIZE);
+                            // Tiny corner rivets
+                            ctx.fillStyle = '#2c244f';
+                            ctx.fillRect(px + 2, py + 2, 1, 1);
+                            ctx.fillRect(px + TILE_SIZE - 3, py + TILE_SIZE - 3, 1, 1);
+                        } else if (tile === 2) {
+                            // Chunky neon-cyber perimeter bulkhead
+                            ctx.fillStyle = '#231a40';
+                            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                            ctx.fillStyle = '#33255c';
+                            ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 7);
+                            ctx.fillStyle = '#120d24';
+                            ctx.fillRect(px + 2, py + TILE_SIZE - 5, TILE_SIZE - 4, 4);
+                            // Glowing pixel neon strip
+                            ctx.fillStyle = ((x + y + pulseStep) % 3 === 0) ? '#ffffff' : accent;
+                            ctx.fillRect(px + 3, py + TILE_SIZE - 4, TILE_SIZE - 6, 2);
+                        } else if (tile === 3) {
+                            // Glowing neon cyan cyber promenade tile
+                            ctx.fillStyle = '#181432';
+                            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                            ctx.fillStyle = '#0d2b38';
+                            ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                            ctx.fillStyle = 'rgba(0, 245, 212, 0.35)';
+                            ctx.fillRect(px + 3, py + 3, TILE_SIZE - 6, 1);
+                            ctx.fillRect(px + 3, py + TILE_SIZE - 4, TILE_SIZE - 6, 1);
+                            ctx.fillStyle = '#00f5d4';
+                            ctx.fillRect(px + 11, py + 11, 2, 2);
+                        } else if (tile === 4) {
+                            // Miley's obsidian-and-pink landing bay
+                            ctx.fillStyle = '#0d0b1a';
+                            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                            ctx.fillStyle = '#18132e';
+                            ctx.fillRect(px + 1, py + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+                            if ((x + y) % 2 === 0) {
+                                ctx.fillStyle = 'rgba(255, 79, 163, 0.22)';
+                                ctx.fillRect(px + 2, py + 2, 2, 1);
+                                ctx.fillRect(px + TILE_SIZE - 4, py + TILE_SIZE - 3, 2, 1);
+                            }
+                        } else if (tile === 5) {
+                            // Yazra's Amber/Magenta Holo Plaza
+                            ctx.fillStyle = '#1c1436';
+                            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                            ctx.fillStyle = '#291c4d';
+                            ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                            ctx.fillStyle = 'rgba(255, 176, 0, 0.32)';
+                            ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, 1);
+                            ctx.fillRect(px + 11, py + 11, 2, 2);
+                        } else {
+                            ctx.fillStyle = '#1c1836';
+                            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                        }
+                    }
+                }
+            },
+
+            renderEntity(ctx, ent) {
+                const cx = Math.round(ent.x * TILE_SIZE);
+                const cy = Math.round(ent.y * TILE_SIZE);
+                const isNear = this.nearestInteractable === ent;
+
+                // Custom entity draw callback for future cartridges
+                if (typeof ent.draw === 'function') {
+                    ent.draw(ctx, cx, cy, this.time, isNear);
+                    return;
+                }
+
+                if (ent.type === 'ship' || ent.sprite === 'miley') {
+                    PixelArt.drawMileyShip(ctx, cx, cy, this.time);
+                    return;
+                }
+
+                if (ent.type === 'warp_pad') {
+                    this.renderWarpPad(ctx, ent, cx, cy, isNear);
+                    return;
+                }
+
+                if (ent.sprite === 'yaz') {
+                    const bob = Math.floor(this.time * 2.4) % 2 === 0 ? 0 : -1;
+                    const blinking = (this.time % 3.8) > 3.62;
+                    // Crisp pixel ground shadow / highlight aura
+                    PixelArt.drawPixelEllipse(ctx, cx, cy + 7, 7, 3, isNear ? 'rgba(255, 176, 0, 0.38)' : 'rgba(0, 0, 0, 0.5)');
+
+                    const grid = blinking ? PixelArt.yazSprites.blink : PixelArt.yazSprites.down;
+                    PixelArt.drawMatrix(ctx, grid, PixelArt.palettes.yaz, cx - 8, cy - 14 + bob, 1);
+                    this.drawPixelTag(ctx, ent.nameTag || 'YAZRA', cx, cy - 18, ent.nameColor || '#ffb000');
+                    return;
+                }
+
+                if (ent.type === 'terminal') {
+                    const col = ent.nameColor || '#00f5d4';
+                    const pulse = Math.floor(this.time * 4) % 2;
+                    PixelArt.drawPixelEllipse(ctx, cx, cy + 7, 8, 3, 'rgba(0, 0, 0, 0.45)');
+                    // Chunky pixel cyber kiosk
+                    ctx.fillStyle = '#130e26';
+                    ctx.fillRect(cx - 8, cy - 7, 16, 14);
+                    ctx.fillStyle = isNear ? '#ffffff' : col;
+                    ctx.fillRect(cx - 8, cy - 7, 16, 1);
+                    ctx.fillRect(cx - 8, cy + 6, 16, 1);
+                    ctx.fillRect(cx - 8, cy - 7, 1, 14);
+                    ctx.fillRect(cx + 7, cy - 7, 1, 14);
+
+                    // Floating holo pixel screen
+                    ctx.fillStyle = col;
+                    ctx.fillRect(cx - 6, cy - 15 - pulse, 12, 8);
+                    ctx.fillStyle = '#090714';
+                    ctx.fillRect(cx - 5, cy - 14 - pulse, 10, 6);
+                    ctx.fillStyle = col;
+                    ctx.fillRect(cx - 4, cy - 13 - pulse, 6, 1);
+                    ctx.fillRect(cx - 4, cy - 11 - pulse, 8, 1);
+                    ctx.fillStyle = '#ff4fa3';
+                    ctx.fillRect(cx - 4, cy - 9 - pulse, 4, 1);
+
+                    this.drawPixelTag(ctx, ent.nameTag || 'CONSOLE', cx, cy - 20, col);
+                    return;
+                }
+
+                // Generic pixel cyber beacon fallback for cartridges
+                const col = ent.color || '#00f5d4';
+                PixelArt.drawPixelEllipse(ctx, cx, cy, 6, 6, col, '#ffffff');
+                if (ent.nameTag) this.drawPixelTag(ctx, ent.nameTag, cx, cy - 12, col);
+            },
+
+            renderWarpPad(ctx, ent, cx, cy, isNear) {
+                const slotMeta = WORLD_SLOTS.find(s => s.slot === ent.slot);
+                const loaded = this.worlds.has(slotMeta.id);
+                const done = SaveSystem.isComplete(slotMeta.id);
+                const col = done ? '#ffb000' : loaded ? slotMeta.color : '#ff2547';
+                const frame = Math.floor(this.time * 5 + ent.slot) % 2;
+
+                // Crisp stepped pixel portal ring
+                const fillCol = done
+                    ? 'rgba(255, 176, 0, 0.22)'
+                    : loaded
+                        ? 'rgba(0, 245, 212, 0.18)'
+                        : 'rgba(255, 37, 71, 0.10)';
+                PixelArt.drawPixelEllipse(ctx, cx, cy, 15, 9, fillCol, isNear ? '#ffffff' : col, !loaded && !done);
+
+                if (loaded || done) {
+                    PixelArt.drawPixelEllipse(ctx, cx, cy, 9 + frame, 5 + frame, col);
+                    PixelArt.drawPixelEllipse(ctx, cx, cy, 4, 2, '#ffffff');
+                    // Orbiting pixel sparkles
+                    const ang = this.time * 2.5 + ent.slot;
+                    const ox = Math.round(Math.cos(ang) * 12);
+                    const oy = Math.round(Math.sin(ang) * 7);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(cx + ox, cy + oy, 2, 2);
+                } else {
+                    // Empty cartridge X indicator
+                    ctx.fillStyle = '#ff2547';
+                    ctx.fillRect(cx - 2, cy - 2, 1, 1);
+                    ctx.fillRect(cx + 2, cy - 2, 1, 1);
+                    ctx.fillRect(cx, cy, 1, 1);
+                    ctx.fillRect(cx - 2, cy + 2, 1, 1);
+                    ctx.fillRect(cx + 2, cy + 2, 1, 1);
+                }
+
+                // Floating pixel code badge
+                const floatY = cy - 15 + (frame === 0 ? 0 : -1);
+                this.drawPixelTag(ctx, done ? `*${slotMeta.code}*` : slotMeta.code, cx, floatY, col);
+            },
+
+            renderZell(ctx) {
+                const cx = Math.round(this.player.x);
+                const cy = Math.round(this.player.y);
+                const stepPhase = Math.floor(this.player.animTimer) % 4;
+                const bob = this.player.moving
+                    ? (stepPhase % 2 === 1 ? -1 : 0)
+                    : (Math.floor(this.time * 2.2) % 2 === 0 ? 0 : -1);
+                const blinking = !this.player.moving && (this.time % 4.3) > 4.14;
+
+                // Crisp pixel cyan aura shadow under Zell
+                PixelArt.drawPixelEllipse(ctx, cx, cy + 8, 7, 3, 'rgba(0, 245, 212, 0.28)');
+
+                let grid = PixelArt.zellSprites.down;
+                let flipX = false;
+                if (this.player.dir === 'up') {
+                    grid = PixelArt.zellSprites.up;
+                } else if (this.player.dir === 'left') {
+                    grid = (this.player.moving && stepPhase % 2 === 1) ? PixelArt.zellSprites.sideWalk : PixelArt.zellSprites.side;
+                    flipX = true;
+                } else if (this.player.dir === 'right') {
+                    grid = (this.player.moving && stepPhase % 2 === 1) ? PixelArt.zellSprites.sideWalk : PixelArt.zellSprites.side;
+                    flipX = false;
+                } else if (this.player.moving) {
+                    grid = stepPhase === 1 ? PixelArt.zellSprites.downWalk1 : stepPhase === 3 ? PixelArt.zellSprites.downWalk2 : PixelArt.zellSprites.down;
+                } else {
+                    grid = blinking ? PixelArt.zellSprites.downBlink : PixelArt.zellSprites.down;
+                }
+
+                PixelArt.drawMatrix(ctx, grid, PixelArt.palettes.zell, cx - 8, cy - 15 + bob, 1, flipX);
+            },
+
+            // Crisp 3x5 bitmap pixel-font tag renderer (stays 100% razor-sharp on the low-res pixel buffer!)
+            drawPixelTag(ctx, text, cx, y, color) {
+                const FONT3X5 = {
+                    'A': ['010','101','111','101','101'], 'B': ['110','101','110','101','110'],
+                    'C': ['011','100','100','100','011'], 'D': ['110','101','101','101','110'],
+                    'E': ['111','100','110','100','111'], 'F': ['111','100','110','100','100'],
+                    'G': ['011','100','101','101','011'], 'H': ['101','101','111','101','101'],
+                    'I': ['111','010','010','010','111'], 'J': ['001','001','001','101','010'],
+                    'K': ['101','101','110','101','101'], 'L': ['100','100','100','100','111'],
+                    'M': ['101','111','111','101','101'], 'N': ['110','101','101','101','101'],
+                    'O': ['010','101','101','101','010'], 'P': ['110','101','110','100','100'],
+                    'Q': ['010','101','101','111','011'], 'R': ['110','101','110','101','101'],
+                    'S': ['011','100','010','001','110'], 'T': ['111','010','010','010','010'],
+                    'U': ['101','101','101','101','111'], 'V': ['101','101','101','101','010'],
+                    'W': ['101','101','111','111','101'], 'X': ['101','101','010','101','101'],
+                    'Y': ['101','101','010','010','010'], 'Z': ['111','001','010','100','111'],
+                    '0': ['111','101','101','101','111'], '1': ['010','110','010','010','111'],
+                    '2': ['110','001','010','100','111'], '3': ['110','001','010','001','110'],
+                    '4': ['101','101','111','001','001'], '5': ['111','100','110','001','110'],
+                    '6': ['011','100','111','101','111'], '7': ['111','001','010','010','010'],
+                    '8': ['111','101','111','101','111'], '9': ['111','101','111','001','110'],
+                    '*': ['010','111','010','101','000'], ' ': ['000','000','000','000','000'],
+                    '-': ['000','000','111','000','000'], '!': ['010','010','010','000','010']
+                };
+                const str = String(text || '').toUpperCase();
+                const textW = str.length * 4 - 1;
+                const boxW = textW + 6;
+                const bx = Math.round(cx - boxW / 2);
+                const by = Math.round(y - 7);
+
+                ctx.fillStyle = 'rgba(7, 5, 17, 0.88)';
+                ctx.fillRect(bx, by, boxW, 9);
+                ctx.fillStyle = color;
+                ctx.fillRect(bx, by, boxW, 1);
+                ctx.fillRect(bx, by + 8, boxW, 1);
+                ctx.fillRect(bx, by, 1, 9);
+                ctx.fillRect(bx + boxW - 1, by, 1, 9);
+
+                let cursorX = bx + 3;
+                for (let i = 0; i < str.length; i++) {
+                    const glyph = FONT3X5[str[i]] || FONT3X5[' '];
+                    for (let r = 0; r < 5; r++) {
+                        for (let c = 0; c < 3; c++) {
+                            if (glyph[r][c] === '1') {
+                                ctx.fillRect(cursorX + c, by + 2 + r, 1, 1);
+                            }
+                        }
+                    }
+                    cursorX += 4;
+                }
+            },
+
+            drawNameTag(ctx, text, cx, y, color) {
+                this.drawPixelTag(ctx, text, cx, y, color);
+            },
+
+            /* ---------------------------------------------------------------------
+               PUBLIC ENGINE API EXPOSED TO DROP-IN WORLD CARTRIDGES
+               --------------------------------------------------------------------- */
+            getPublicAPI() {
+                return {
+                    // World & Cartridge lifecycle
+                    registerWorld: (worldDef) => this.registerWorld(worldDef),
+                    loadWorld: (worldId) => this.loadWorld(worldId),
+                    returnToHub: () => this.loadWorld('hub'),
+                    completeWorld: (worldId, codexPayload) => this.completeWorld(worldId, codexPayload),
+                    isWorldComplete: (worldId) => SaveSystem.isComplete(worldId),
+
+                    // Dialogue & Interactive Math Lab Modals
+                    startDialogue: (lines, onComplete) => Dialogue.start(lines, onComplete),
+                    openModal: (cfg) => this.openModal(cfg),
+                    closeModal: () => this.closeModal(),
+                    openTitleOverlay: () => this.openTitleOverlay(),
+                    openCodexModal: () => this.openCodexModal(),
+                    openCartridgeModal: (hi) => this.openCartridgeModal(hi),
+
+                    // Persistent Flags & Save Access
+                    setFlag: (k, v) => SaveSystem.setFlag(k, v),
+                    getFlag: (k, fb) => SaveSystem.getFlag(k, fb),
+                    saveData: SaveSystem.data,
+
+                    // Juice, Audio, Pixel Art Helpers & Player Reference
+                    playSfx: (name) => SoundFX.play(name),
+                    notify: (msg, color) => this.notify(msg, color),
+                    spawnParticles: (x, y, color, count) => this.spawnParticles(x, y, color, count),
+                    PixelArt,
+                    TILE_SIZE,
+                    WORLD_SLOTS,
+                    player: this.player
+                };
+            },
+
+            loop(ts) {
+                if (!this.lastTs) this.lastTs = ts;
+                const dt = Math.min(0.05, (ts - this.lastTs) / 1000);
+                this.lastTs = ts;
+
+                this.update(dt);
+                this.render();
+                requestAnimationFrame((nextTs) => this.loop(nextTs));
+            }
+        };
+
+        // Expose global HaversineEngine immediately so drop-in <script> cartridges can register!
+        window.HaversineEngine = {
+            version: '1.0.0',
+            registerWorld: (worldDef) => Engine.registerWorld(worldDef),
+            loadWorld: (worldId) => Engine.loadWorld(worldId),
+            completeWorld: (worldId, payload) => Engine.completeWorld(worldId, payload),
+            isWorldComplete: (worldId) => SaveSystem.isComplete(worldId),
+            getAPI: () => Engine.getPublicAPI()
+        };
+
+        // Queue any cartridges registered before window.onload initializes the canvas
+        const preloadedCartridges = [];
+        const rawRegister = window.HaversineEngine.registerWorld;
+        let engineReady = false;
+        window.HaversineEngine.registerWorld = (worldDef) => {
+            if (!engineReady) {
+                preloadedCartridges.push(worldDef);
+                return true;
+            }
+            return rawRegister(worldDef);
+        };
+
+        window.onload = function () {
+            Engine.init();
+            engineReady = true;
+            // Register any drop-in <script> cartridges that executed before onload
+            while (preloadedCartridges.length) {
+                Engine.registerWorld(preloadedCartridges.shift(), { silent: true });
+            }
+            Engine.updateHUD();
+            requestAnimationFrame((ts) => Engine.loop(ts));
+        };
+    })();
+    </script>
+
+    <!-- =========================================================================
+         DROP-IN WORLD CARTRIDGE SLOTS (OPTIONAL FOR LOCAL FILE HOSTING)
+         Place generated .js world files in the same folder and uncomment below,
+         OR load them dynamically in-game via the CARTRIDGES button / Drag & Drop!
+         =========================================================================
+    <script src="world1_sin.js"></script>
+    <script src="world2_cosin.js"></script>
+    <script src="world3_arcsin.js"></script>
+    <script src="world4_versin.js"></script>
+    <script src="world5_haversin.js"></script>
+    -->
+</body>
+</html>
