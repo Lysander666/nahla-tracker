@@ -1011,6 +1011,9 @@
                 <button id="btn-cartridges" class="cyber-btn small" title="Load &amp; Launch .js World Cartridges">
                     &#128190; CARTRIDGES
                 </button>
+                <button id="btn-bgm" class="cyber-btn small magenta" title="Toggle 8-Bit World Music">
+                    &#9835; BGM: ON
+                </button>
                 <button id="btn-audio" class="cyber-btn small" title="Toggle Retro Cyber Synth Audio">
                     &#128266; SFX: ON
                 </button>
@@ -1168,7 +1171,9 @@
             data: {
                 pixelScaleMode: 'auto', // 'auto' | 1 | 2 | 3 | 4
                 scanlines: true,
-                starDensity: 'high'     // 'high' | 'low'
+                starDensity: 'high',    // 'high' | 'low'
+                bgmEnabled: true,
+                sfxEnabled: true
             },
 
             load() {
@@ -1179,6 +1184,8 @@
                         this.data = Object.assign({}, this.data, parsed);
                     }
                 } catch (e) {}
+                SoundFX.enabled = this.data.sfxEnabled !== false;
+                ChiptuneBGM.enabled = this.data.bgmEnabled !== false;
                 this.applyVisuals();
             },
 
@@ -1340,6 +1347,297 @@
                         this.tone(480, 0.05, 'sine', 0.05);
                 }
             }
+        };
+
+        /* =========================================================================
+           2B. 8-BIT CHIPTUNE MUSIC ENGINE (4-CHANNEL WEB AUDIO SEQUENCER)
+               Plays a unique looping retro theme for World 0 & any World Cartridge!
+           ========================================================================= */
+        const ChiptuneBGM = {
+            enabled: true,
+            currentTrack: null,
+            stepIndex: 0,
+            nextStepTime: 0,
+            timerId: null,
+            masterGain: null,
+            noiseBuffer: null,
+            unlocked: false,
+
+            init() {
+                // Pause cleanly when tab is hidden so notes never pile up
+                document.addEventListener('visibilitychange', () => {
+                    if (document.hidden) {
+                        this.pauseScheduler();
+                    } else if (this.enabled && this.currentTrack && this.unlocked) {
+                        this.startScheduler();
+                    }
+                });
+
+                // Unlock Web Audio cleanly on first user gesture (click / key / touch)
+                const unlockHandler = () => this.unlock();
+                window.addEventListener('pointerdown', unlockHandler, { passive: true });
+                window.addEventListener('keydown', unlockHandler, { passive: true });
+            },
+
+            ensureAudio() {
+                try {
+                    if (!SoundFX.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) SoundFX.ctx = new AudioCtx();
+                    }
+                    const ctx = SoundFX.ctx;
+                    if (!ctx) return null;
+
+                    if (ctx.state === 'suspended') {
+                        ctx.resume();
+                    }
+
+                    if (!this.masterGain) {
+                        this.masterGain = ctx.createGain();
+                        this.masterGain.gain.value = this.enabled ? 0.22 : 0.0001;
+                        this.masterGain.connect(ctx.destination);
+                    }
+
+                    if (!this.noiseBuffer) {
+                        const len = Math.floor(ctx.sampleRate * 0.2);
+                        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+                        const data = buf.getChannelData(0);
+                        for (let i = 0; i < len; i++) {
+                            data[i] = Math.random() * 2 - 1;
+                        }
+                        this.noiseBuffer = buf;
+                    }
+                    return ctx;
+                } catch (e) {
+                    return null;
+                }
+            },
+
+            unlock() {
+                const ctx = this.ensureAudio();
+                if (!ctx) return;
+                this.unlocked = true;
+                if (this.enabled && this.currentTrack && !this.timerId) {
+                    this.startScheduler();
+                }
+            },
+
+            noteToFreq(note) {
+                if (!note || note === '.' || note === '-') return 0;
+                const m = /^([A-G])([#b]?)(\d)$/.exec(String(note).trim());
+                if (!m) return 0;
+                const semis = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+                const semi = semis[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+                const midi = (parseInt(m[3], 10) + 1) * 12 + semi;
+                return 440 * Math.pow(2, (midi - 69) / 12);
+            },
+
+            playTrack(track) {
+                // Keep playing seamlessly if the exact same track is already active
+                if (track && this.currentTrack && track.id && track.id === this.currentTrack.id) {
+                    if (this.enabled && this.unlocked && !this.timerId) this.startScheduler();
+                    return;
+                }
+                this.pauseScheduler();
+                this.currentTrack = track || null;
+                this.stepIndex = 0;
+                if (this.enabled && this.currentTrack && this.unlocked) {
+                    this.startScheduler();
+                }
+            },
+
+            stop() {
+                this.pauseScheduler();
+                this.currentTrack = null;
+            },
+
+            setEnabled(flag) {
+                this.enabled = Boolean(flag);
+                VideoSettings.set('bgmEnabled', this.enabled);
+                const ctx = this.ensureAudio();
+                if (ctx && this.masterGain) {
+                    const now = ctx.currentTime;
+                    this.masterGain.gain.cancelScheduledValues(now);
+                    this.masterGain.gain.setTargetAtTime(this.enabled ? 0.22 : 0.0001, now, 0.04);
+                }
+                if (this.enabled) {
+                    this.unlocked = true;
+                    if (this.currentTrack) this.startScheduler();
+                } else {
+                    this.pauseScheduler();
+                }
+            },
+
+            startScheduler() {
+                const ctx = this.ensureAudio();
+                if (!ctx || !this.currentTrack || !this.enabled) return;
+                if (this.timerId) return;
+                this.nextStepTime = ctx.currentTime + 0.06;
+                this.timerId = setInterval(() => this.schedulerTick(), 35);
+            },
+
+            pauseScheduler() {
+                if (this.timerId) {
+                    clearInterval(this.timerId);
+                    this.timerId = null;
+                }
+            },
+
+            schedulerTick() {
+                const ctx = SoundFX.ctx;
+                if (!ctx || !this.currentTrack || !this.enabled || ctx.state !== 'running') return;
+                const track = this.currentTrack;
+                const stepDur = 60 / (track.bpm || 112) / 4; // 16th-note duration
+                const lookahead = 0.14;
+
+                while (this.nextStepTime < ctx.currentTime + lookahead) {
+                    this.scheduleStep(ctx, track, this.stepIndex, this.nextStepTime, stepDur);
+                    this.stepIndex++;
+                    this.nextStepTime += stepDur;
+                }
+            },
+
+            scheduleStep(ctx, track, step, t, stepDur) {
+                // 1. Lead Voice (warm filtered 8-bit square pulse)
+                if (track.lead && track.lead.length) {
+                    const note = track.lead[step % track.lead.length];
+                    const freq = this.noteToFreq(note);
+                    if (freq > 0) {
+                        this.playVoice(ctx, freq, t, stepDur * 1.65, track.leadWave || 'square', 0.22, 2300);
+                    }
+                }
+
+                // 2. Sparkly Space Arpeggio Voice (soft shimmer)
+                if (track.arp && track.arp.length) {
+                    const note = track.arp[step % track.arp.length];
+                    const freq = this.noteToFreq(note);
+                    if (freq > 0) {
+                        this.playVoice(ctx, freq, t, stepDur * 0.85, track.arpWave || 'square', 0.095, 2900);
+                    }
+                }
+
+                // 3. Punchy NES-style Triangle Bassline
+                if (track.bass && track.bass.length) {
+                    const note = track.bass[step % track.bass.length];
+                    const freq = this.noteToFreq(note);
+                    if (freq > 0) {
+                        this.playVoice(ctx, freq, t, stepDur * 1.45, 'triangle', 0.36, 950);
+                    }
+                }
+
+                // 4. Crisp 8-Bit Percussion ('K'=kick, 'S'=snare, 'H'=hihat)
+                if (track.drums && track.drums.length) {
+                    const hit = track.drums[step % track.drums.length];
+                    if (hit === 'K') this.playKick(ctx, t);
+                    else if (hit === 'S') this.playSnare(ctx, t);
+                    else if (hit === 'H') this.playHat(ctx, t);
+                }
+            },
+
+            playVoice(ctx, freq, startTime, dur, waveType, peakGain, cutoffHz) {
+                const osc = ctx.createOscillator();
+                const filter = ctx.createBiquadFilter();
+                const gain = ctx.createGain();
+
+                osc.type = waveType;
+                osc.frequency.setValueAtTime(freq, startTime);
+
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(cutoffHz, startTime);
+
+                gain.gain.setValueAtTime(0.0001, startTime);
+                gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.008);
+                gain.gain.exponentialRampToValueAtTime(0.0001, startTime + Math.max(0.04, dur));
+
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.masterGain);
+
+                osc.start(startTime);
+                osc.stop(startTime + dur + 0.02);
+            },
+
+            playKick(ctx, t) {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(145, t);
+                osc.frequency.exponentialRampToValueAtTime(42, t + 0.085);
+                gain.gain.setValueAtTime(0.38, t);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+                osc.start(t);
+                osc.stop(t + 0.11);
+            },
+
+            playSnare(ctx, t) {
+                if (!this.noiseBuffer) return;
+                const src = ctx.createBufferSource();
+                src.buffer = this.noiseBuffer;
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1900, t);
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(0.14, t);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+                src.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.masterGain);
+                src.start(t);
+                src.stop(t + 0.09);
+            },
+
+            playHat(ctx, t) {
+                if (!this.noiseBuffer) return;
+                const src = ctx.createBufferSource();
+                src.buffer = this.noiseBuffer;
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'highpass';
+                filter.frequency.setValueAtTime(7500, t);
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(0.045, t);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.028);
+                src.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.masterGain);
+                src.start(t);
+                src.stop(t + 0.035);
+            }
+        };
+
+        // WORLD 0 (HUB) 8-BIT THEME: "Miley's Starlight Dock" (Dreamy Neon Cyber Lo-Fi in A Minor)
+        const HUB_THEME = {
+            id: 'hub_starlight_dock',
+            name: "Miley's Starlight Dock (8-Bit)",
+            bpm: 108,
+            leadWave: 'square',
+            arpWave: 'triangle',
+            lead: [
+                // Bar 1 (Fmaj7)
+                'E5', '.', '.', 'C5', '.', '.', 'A4', '.', 'G4', '.', 'A4', '.', 'C5', '.', '.', '.',
+                // Bar 2 (G6)
+                'D5', '.', '.', 'B4', '.', '.', 'G4', '.', 'A4', '.', 'B4', '.', 'D5', '.', 'E5', '.',
+                // Bar 3 (Em7)
+                'G5', '.', '.', 'E5', '.', '.', 'B4', '.', 'D5', '.', 'B4', '.', 'G4', '.', 'A4', '.',
+                // Bar 4 (Am9)
+                'C5', '.', 'B4', '.', 'A4', '.', 'E4', '.', 'A4', '.', 'C5', '.', 'B4', '.', '.', '.'
+            ],
+            arp: [
+                'F4', 'A4', 'C5', 'E5', 'F4', 'A4', 'C5', 'E5', 'F4', 'A4', 'C5', 'E5', 'C5', 'A4', 'F4', '.',
+                'G4', 'B4', 'D5', 'E5', 'G4', 'B4', 'D5', 'E5', 'G4', 'B4', 'D5', 'E5', 'D5', 'B4', 'G4', '.',
+                'E4', 'G4', 'B4', 'D5', 'E4', 'G4', 'B4', 'D5', 'E4', 'G4', 'B4', 'D5', 'B4', 'G4', 'E4', '.',
+                'A4', 'C5', 'E5', 'B4', 'A4', 'C5', 'E5', 'B4', 'A4', 'C5', 'E5', 'G5', 'E5', 'C5', 'A4', '.'
+            ],
+            bass: [
+                'F2', '.', '.', 'F2', 'C3', '.', 'F2', '.', 'F2', '.', 'C3', '.', 'F2', '.', 'A2', '.',
+                'G2', '.', '.', 'G2', 'D3', '.', 'G2', '.', 'G2', '.', 'D3', '.', 'G2', '.', 'B2', '.',
+                'E2', '.', '.', 'E2', 'B2', '.', 'E2', '.', 'E2', '.', 'B2', '.', 'E2', '.', 'G2', '.',
+                'A2', '.', '.', 'A2', 'E3', '.', 'A2', '.', 'A2', '.', 'E3', '.', 'G2', '.', 'E2', '.'
+            ],
+            drums: [
+                'K', '.', 'H', '.', 'S', '.', 'H', '.', 'K', '.', 'H', 'K', 'S', '.', 'H', '.'
+            ]
         };
 
         /* =========================================================================
@@ -2068,6 +2366,7 @@
                 title: "WORLD 0 // MILEY'S DOCK",
                 subtitle: 'Lunar Base Hub & Cartridge Bay',
                 accentColor: '#ff2a85',
+                music: HUB_THEME,
                 map: {
                     width,
                     height,
@@ -2535,6 +2834,7 @@
                 VideoSettings.load();
                 SaveSystem.load();
                 Dialogue.init();
+                ChiptuneBGM.init();
 
                 this.handleResize();
                 window.addEventListener('resize', () => this.handleResize());
@@ -2542,8 +2842,7 @@
                 this.generateStarfield();
                 this.bindInputs();
                 this.bindUI();
-
-                // Register built-in World 0 Hub & restore any cached drop-in cartridges
+                this.syncAudioButtons();
                 this.registerWorld(createHubWorld(), { silent: true });
                 this.restoreCachedCartridges();
 
@@ -2721,6 +3020,9 @@
                     SaveSystem.data.lastPlayedWorld = worldId;
                     SaveSystem.save();
                     this.updateHUD();
+
+                    // Switch seamlessly to this world's 8-bit theme tune!
+                    ChiptuneBGM.playTrack(target.music || null);
 
                     if (typeof target.onEnter === 'function') {
                         try { target.onEnter(this.getPublicAPI()); } catch (e) { console.error(e); }
@@ -3099,6 +3401,9 @@
                 const inHub = !this.currentWorld || this.currentWorld.id === 'hub';
                 const touchActive = document.getElementById('touch-controls').classList.contains('active');
                 const isFs = Boolean(document.fullscreenElement);
+                const trackTitle = (ChiptuneBGM.currentTrack && ChiptuneBGM.currentTrack.name)
+                    ? ChiptuneBGM.currentTrack.name
+                    : 'Silent Space';
 
                 const scaleBtn = (val, label) => {
                     const active = String(v.pixelScaleMode) === String(val) ? 'active-opt' : '';
@@ -3182,6 +3487,15 @@
 
                         <div class="menu-section">
                             <div class="menu-section-title">AUDIO &amp; CONTROLS</div>
+                            <div class="menu-row">
+                                <div>
+                                    <div class="menu-label">8-Bit World Music (BGM)</div>
+                                    <div class="menu-sublabel">Now Playing: <span style="color: var(--neon-pink);">${trackTitle}</span></div>
+                                </div>
+                                <button id="menu-bgm-btn" type="button" class="cyber-btn small ${ChiptuneBGM.enabled ? 'active-opt' : ''}">
+                                    ${ChiptuneBGM.enabled ? '&#9835; BGM: ON' : '&#9835; BGM: OFF'}
+                                </button>
+                            </div>
                             <div class="menu-row">
                                 <div>
                                     <div class="menu-label">Retro Synth SFX</div>
@@ -3285,17 +3599,25 @@
                                 }
                                 setTimeout(() => {
                                     this.handleResize();
-                                    if (this.modalOpen) this.openMenuModal();
-                                }, 120);
+                                    this.openMenuModal();
+                                }, 180);
                             } catch (err) {
-                                this.notify('Fullscreen blocked by browser preview frame.', '#ffb000');
+                                this.notify('Fullscreen not supported in this preview frame.', '#ffb000');
                             }
                         });
 
-                        // Audio toggle
+                        // Audio toggles
+                        root.querySelector('#menu-bgm-btn').addEventListener('click', () => {
+                            ChiptuneBGM.setEnabled(!ChiptuneBGM.enabled);
+                            this.syncAudioButtons();
+                            SoundFX.play('select');
+                            this.openMenuModal();
+                        });
+
                         root.querySelector('#menu-sfx-btn').addEventListener('click', () => {
                             SoundFX.enabled = !SoundFX.enabled;
-                            document.getElementById('btn-audio').innerHTML = SoundFX.enabled ? '&#128266; SFX: ON' : '&#128263; SFX: OFF';
+                            VideoSettings.set('sfxEnabled', SoundFX.enabled);
+                            this.syncAudioButtons();
                             if (SoundFX.enabled) SoundFX.play('select');
                             this.openMenuModal();
                         });
@@ -3431,16 +3753,31 @@
 
             readCartridgeFiles(fileList) {
                 Array.from(fileList).forEach(file => {
+                    if (!file.name.endsWith('.js')) {
+                        this.notify(`Skipped ${file.name} (expected a .js cartridge file).`, '#ffb000');
+                        return;
+                    }
                     const reader = new FileReader();
                     reader.onload = () => {
                         this.executeCartridgeCode(String(reader.result || ''), file.name, true);
-                        if (this.modalOpen) this.openCartridgeModal();
-                    };
-                    reader.onerror = () => {
-                        this.notify(`Could not read ${file.name}`, '#ff2547');
+                        if (this.modalOpen) {
+                            this.openCartridgeModal();
+                        }
                     };
                     reader.readAsText(file);
                 });
+            },
+
+            syncAudioButtons() {
+                const bgmBtn = document.getElementById('btn-bgm');
+                const sfxBtn = document.getElementById('btn-audio');
+                if (bgmBtn) {
+                    bgmBtn.innerHTML = ChiptuneBGM.enabled ? '&#9835; BGM: ON' : '&#9835; BGM: OFF';
+                    bgmBtn.classList.toggle('magenta', ChiptuneBGM.enabled);
+                }
+                if (sfxBtn) {
+                    sfxBtn.innerHTML = SoundFX.enabled ? '&#128266; SFX: ON' : '&#128263; SFX: OFF';
+                }
             },
 
             bindUI() {
@@ -3460,10 +3797,17 @@
                     }
                 });
 
+                document.getElementById('btn-bgm').addEventListener('click', () => {
+                    ChiptuneBGM.setEnabled(!ChiptuneBGM.enabled);
+                    this.syncAudioButtons();
+                    SoundFX.play('select');
+                });
+
                 const audioBtn = document.getElementById('btn-audio');
                 audioBtn.addEventListener('click', () => {
                     SoundFX.enabled = !SoundFX.enabled;
-                    audioBtn.innerHTML = SoundFX.enabled ? '&#128266; SFX: ON' : '&#128263; SFX: OFF';
+                    VideoSettings.set('sfxEnabled', SoundFX.enabled);
+                    this.syncAudioButtons();
                     if (SoundFX.enabled) SoundFX.play('select');
                 });
 
@@ -4084,6 +4428,8 @@
 
                     // Juice, Audio, Pixel Art Helpers & Player Reference
                     playSfx: (name) => SoundFX.play(name),
+                    playMusic: (track) => ChiptuneBGM.playTrack(track),
+                    stopMusic: () => ChiptuneBGM.stop(),
                     notify: (msg, color) => this.notify(msg, color),
                     spawnParticles: (x, y, color, count) => this.spawnParticles(x, y, color, count),
                     PixelArt,
