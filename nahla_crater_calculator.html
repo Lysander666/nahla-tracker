@@ -206,6 +206,69 @@
     color: var(--accent);
     font-weight: bold;
   }
+
+  /* Natalja's Pass Finder controls and inline/output readouts */
+  .pass-finder-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px dashed var(--border);
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  .pass-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    color: var(--accent);
+    font-weight: bold;
+    font-size: 0.82rem;
+    letter-spacing: 0.05em;
+    user-select: none;
+  }
+  .pass-toggle input[type="checkbox"] {
+    width: auto;
+    padding: 0;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .wp-bearing {
+    flex-basis: 100%;
+    margin-left: 127px;
+    margin-top: -4px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .wp-bearing:empty {
+    display: none;
+  }
+  .wp-bearing strong {
+    color: var(--accent);
+  }
+  .wp-bearing .bearing-err {
+    color: #e06c75;
+  }
+  .pass-output-box {
+    border-top: 1px dashed var(--border);
+    border-left: 3px solid var(--accent);
+    background: #08080a;
+    padding: 10px 12px;
+    margin-top: 14px;
+    font-size: 0.84rem;
+  }
+  .pass-output-row {
+    margin-top: 4px;
+    color: var(--text);
+  }
+  .pass-output-row strong {
+    color: var(--accent);
+  }
+
   input {
     background: #050507;
     border: 1px solid var(--border);
@@ -634,10 +697,22 @@
       justify-content: space-between;
       align-items: center;
     }
+    label.pass-toggle {
+      width: auto;
+      justify-content: flex-start;
+    }
     input {
       font-size: 16px;
       padding: 8px 10px;
       width: 62%;
+    }
+    .pass-toggle input[type="checkbox"] {
+      width: auto;
+      padding: 0;
+    }
+    .wp-bearing {
+      margin-left: 0;
+      margin-top: 2px;
     }
     .actions button {
       width: 100%;
@@ -674,30 +749,42 @@
 
   <!-- Waypoint Coordinates Input -->
   <div class="panel" id="waypoints">
+    <div class="pass-finder-bar">
+      <label class="pass-toggle">
+        <input type="checkbox" id="passFinderToggle" checked>
+        <span>NATALJA'S PASS FINDER</span>
+      </label>
+      <span class="sub">Target: <code>39.23°, 104.29°</code> (updates live &amp; on compute)</span>
+    </div>
     <div class="row">
       <span class="wp-label">WAYPOINT 1*</span>
       <label>φ₁ (Lat): <input type="number" id="lat1" placeholder="e.g. 39.0476" step="any"></label>
       <label>λ₁ (Lon): <input type="number" id="lon1" placeholder="e.g. 100.8719" step="any"></label>
+      <div class="wp-bearing" id="bearing1" aria-live="polite"></div>
     </div>
     <div class="row">
       <span class="wp-label">WAYPOINT 2*</span>
       <label>φ₂ (Lat): <input type="number" id="lat2" placeholder="e.g. 39.3815" step="any"></label>
       <label>λ₂ (Lon): <input type="number" id="lon2" placeholder="e.g. 108.2886" step="any"></label>
+      <div class="wp-bearing" id="bearing2" aria-live="polite"></div>
     </div>
     <div class="row">
       <span class="wp-label">WAYPOINT 3</span>
       <label>φ₃ (Lat): <input type="number" id="lat3" placeholder="optional" step="any"></label>
       <label>λ₃ (Lon): <input type="number" id="lon3" placeholder="optional" step="any"></label>
+      <div class="wp-bearing" id="bearing3" aria-live="polite"></div>
     </div>
     <div class="row">
       <span class="wp-label">WAYPOINT 4</span>
       <label>φ₄ (Lat): <input type="number" id="lat4" placeholder="optional" step="any"></label>
       <label>λ₄ (Lon): <input type="number" id="lon4" placeholder="optional" step="any"></label>
+      <div class="wp-bearing" id="bearing4" aria-live="polite"></div>
     </div>
     <div class="row">
       <span class="wp-label">WAYPOINT 5</span>
       <label>φ₅ (Lat): <input type="number" id="lat5" placeholder="optional" step="any"></label>
       <label>λ₅ (Lon): <input type="number" id="lon5" placeholder="optional" step="any"></label>
+      <div class="wp-bearing" id="bearing5" aria-live="polite"></div>
     </div>
 
     <div class="actions">
@@ -718,6 +805,7 @@
       <li><code>a = sin²((φ₂ - φ₁) / 2) + cos(φ₁) · cos(φ₂) · sin²((λ₂ - λ₁) / 2)</code> <span class="sub"> - Calculates the intermediate haversine value used to derive the central angle between two points</span></li>
       <li><code>Δσ° = 2 · arcsin(√a)</code> <span class="sub"> - Finds the central angle in degrees between the two points</span></li>
       <li><code>d = (Δσ° / 360°) × C</code> <span class="sub"> - Multiplies that fraction of a full circle by the circumference</span></li>
+      <li><code>θ = atan2(sin(Δλ)·cos(φ₂), cos(φ₁)·sin(φ₂) − sin(φ₁)·cos(φ₂)·cos(Δλ))</code> <span class="sub"> - Finds the initial compass bearing (0° = N, 90° = E, 180° = S, 270° = W) to fly toward Natalja's Pass (39.23°, 104.29°)</span></li>
     </ol>
 
     <details class="manual-guide">
@@ -767,6 +855,7 @@
       <div class="symbol-item"><code>λ</code> (Lambda) <span>- Longitude (East / West)</span></div>
       <div class="symbol-item"><code>Δ</code> (Delta) <span>- Difference between two values</span></div>
       <div class="symbol-item"><code>Δσ°</code> (Delta Sigma) <span>- Central angle in degrees measured from the moon's core</span></div>
+      <div class="symbol-item"><code>θ</code> (Theta) <span>- Initial great-circle compass bearing clockwise from North (0°–359.9°)</span></div>
       <div class="symbol-item"><code>a</code> <span>- Intermediate haversine value used to derive the central angle</span></div>
       <div class="symbol-item"><code>·</code> <span>- Multiplication symbol (×)</span></div>
     </div>
@@ -861,109 +950,265 @@
 </aside>
 
 <script>
-// Helper conversion functions
+// Helper conversion functions between degrees and radians
 const toRad = deg => deg * Math.PI / 180;
 const toDeg = rad => rad * 180 / Math.PI;
 
+// Natalja's Pass target coordinates & 16-point compass rose labels
+const NATALJAS_PASS = { lat: 39.23, lon: 104.29 };
+const COMPASS_DIRS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+
 /**
- * Validates inputs and computes great-circle surface distances
- * between chained waypoints using the spherical Haversine formula.
+ * Checks whether the Natalja's Pass Finder toggle is active.
  */
-function calculate() {
+function isPassFinderEnabled() {
+  const toggle = document.getElementById('passFinderToggle');
+  return Boolean(toggle && toggle.checked);
+}
+
+/**
+ * Computes spherical Haversine metrics between two latitude/longitude coordinates.
+ * Returns intermediate value `a`, central angle in degrees, sphere fraction, and km distance.
+ */
+function computeHaversine(lat1, lon1, lat2, lon2, r) {
+  const phi1 = toRad(lat1);
+  const phi2 = toRad(lat2);
+  const dPhi = toRad(lat2 - lat1);
+  const dLam = toRad(lon2 - lon1);
+
+  const sinHalfPhi = Math.sin(dPhi / 2);
+  const sinHalfLam = Math.sin(dLam / 2);
+  const a = (sinHalfPhi * sinHalfPhi) +
+            Math.cos(phi1) * Math.cos(phi2) * (sinHalfLam * sinHalfLam);
+
+  const centralRad = 2 * Math.asin(Math.min(1, Math.sqrt(Math.max(0, a))));
+  const centralDeg = toDeg(centralRad);
+  const fraction = centralDeg / 360;
+  const distKm = (typeof r === 'number' && isFinite(r) && r > 0) ? fraction * (2 * Math.PI * r) : null;
+
+  return { a, centralDeg, fraction, distKm };
+}
+
+/**
+ * Computes the initial great-circle compass bearing (forward azimuth)
+ * from (lat1, lon1) to (lat2, lon2), normalized to [0, 360).
+ * Guards against exact north/south pole departures where longitude converges.
+ */
+function computeInitialBearing(lat1, lon1, lat2, lon2) {
+  if (lat1 >= 89.9999) return 180;
+  if (lat1 <= -89.9999) return 0;
+
+  const phi1 = toRad(lat1);
+  const phi2 = toRad(lat2);
+  const dLam = toRad(lon2 - lon1);
+
+  const y = Math.sin(dLam) * Math.cos(phi2);
+  const x = Math.cos(phi1) * Math.sin(phi2) -
+            Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLam);
+
+  return (toDeg(Math.atan2(y, x)) + 360) % 360;
+}
+
+/**
+ * Formats a bearing angle as a zero-padded 3-digit heading (000.0°–359.9°)
+ * and its nearest 16-point compass cardinal label.
+ */
+function formatBearing(deg) {
+  let norm = ((deg % 360) + 360) % 360;
+  // Prevent rounding 359.96° up to "360.0°"
+  if (norm >= 359.95) norm = 0;
+  const degStr = `${norm.toFixed(1).padStart(5, '0')}°`;
+  const cardinal = COMPASS_DIRS[Math.round(norm / 22.5) % 16];
+  return { degStr, cardinal };
+}
+
+/**
+ * Returns compass bearing and surface distance telemetry from (lat, lon) to Natalja's Pass.
+ */
+function getBearingToPass(lat, lon, r) {
+  const hav = computeHaversine(lat, lon, NATALJAS_PASS.lat, NATALJAS_PASS.lon, r);
+  const arrived = hav.centralDeg < 0.001 || (hav.distKm !== null && hav.distKm < 0.05);
+  if (arrived) {
+    return { arrived: true, distKm: hav.distKm };
+  }
+  const bearing = computeInitialBearing(lat, lon, NATALJAS_PASS.lat, NATALJAS_PASS.lon);
+  const { degStr, cardinal } = formatBearing(bearing);
+  return { arrived: false, degStr, cardinal, distKm: hav.distKm };
+}
+
+/**
+ * Updates the live Natalja's Pass compass bearing readout beneath a single waypoint row.
+ */
+function updatePassBearingRow(i) {
+  const el = document.getElementById('bearing' + i);
+  if (!el) return;
+
+  if (!isPassFinderEnabled()) {
+    el.innerHTML = '';
+    return;
+  }
+
+  const latVal = document.getElementById('lat' + i).value.trim();
+  const lonVal = document.getElementById('lon' + i).value.trim();
+  if (latVal === '' || lonVal === '') {
+    el.innerHTML = '';
+    return;
+  }
+
+  const lat = parseFloat(latVal);
+  const lon = parseFloat(lonVal);
+  if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 360) {
+    el.innerHTML = '<span class="bearing-err">Enter valid φ (-90° to 90°) and λ (-180° to 360°) for bearing.</span>';
+    return;
+  }
+
   const r = parseFloat(document.getElementById('radius').value);
-  const out = document.getElementById('output');
+  const info = getBearingToPass(lat, lon, r);
+  const distPart = info.distKm !== null ? ` · ${info.distKm.toFixed(2)} km` : '';
 
-  if (isNaN(r) || r <= 0) {
-    out.style.display = 'block';
-    out.innerHTML = '<span style="color:#e06c75;">ERROR: Enter a valid planetary radius (r > 0 km).</span>';
-    return;
+  if (info.arrived) {
+    el.innerHTML = `↳ Natalja's Pass (${NATALJAS_PASS.lat}°, ${NATALJAS_PASS.lon}°): <strong>ON TARGET</strong>${distPart}`;
+  } else {
+    el.innerHTML = `↳ Natalja's Pass (${NATALJAS_PASS.lat}°, ${NATALJAS_PASS.lon}°): Initial heading <strong>${info.degStr} (${info.cardinal})</strong>${distPart}`;
   }
+}
 
-  const pts = [];
+/**
+ * Refreshes the inline Natalja's Pass bearing readouts for all 5 waypoint rows.
+ */
+function updateAllPassBearings() {
   for (let i = 1; i <= 5; i++) {
-    const latVal = document.getElementById('lat' + i).value.trim();
-    const lonVal = document.getElementById('lon' + i).value.trim();
-    if (latVal !== '' || lonVal !== '') {
-      const lat = parseFloat(latVal);
-      const lon = parseFloat(lonVal);
-      if (isNaN(lat) || isNaN(lon)) {
-        out.style.display = 'block';
-        out.innerHTML = `<span style="color:#e06c75;">ERROR: Waypoint ${i} requires both φ (latitude) and λ (longitude).</span>`;
-        return;
-      }
-      if (lat < -90 || lat > 90) {
-        out.style.display = 'block';
-        out.innerHTML = `<span style="color:#e06c75;">ERROR: Waypoint ${i} latitude (φ) must be between -90° and 90°.</span>`;
-        return;
-      }
-      if (lon < -180 || lon > 360) {
-        out.style.display = 'block';
-        out.innerHTML = `<span style="color:#e06c75;">ERROR: Waypoint ${i} longitude (λ) must be between -180° and 360°.</span>`;
-        return;
-      }
-      pts.push({ id: i, lat, lon });
-    }
+    updatePassBearingRow(i);
   }
+}
 
-  if (pts.length < 2) {
-    out.style.display = 'block';
-    out.innerHTML = '<span style="color:#e06c75;">ERROR: Enter at least two complete waypoints to calculate distance.</span>';
-    return;
-  }
+/**
+ * Builds the Natalja's Pass Finder summary block appended inside the telemetry output panel.
+ */
+function buildPassFinderOutputHtml(pts, r) {
+  const rows = pts.map(p => {
+    const info = getBearingToPass(p.lat, p.lon, r);
+    const distPart = info.distKm !== null ? ` · ${info.distKm.toFixed(2)} km` : '';
+    const direction = info.arrived
+      ? `<strong>ON TARGET</strong>`
+      : `Initial heading <strong>${info.degStr}</strong> (${info.cardinal})`;
+    return `<div class="pass-output-row">WP${p.id} (${p.lat}°, ${p.lon}°) → ${direction}${distPart}</div>`;
+  }).join('');
 
-  const circ = 2 * Math.PI * r;
-  let totalKm = 0;
-  let totalDeg = 0;
-  let stepsHtml = '';
-
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p1 = pts[i];
-    const p2 = pts[i + 1];
-
-    const phi1 = toRad(p1.lat);
-    const phi2 = toRad(p2.lat);
-    const dPhi = toRad(p2.lat - p1.lat);
-    const dLam = toRad(p2.lon - p1.lon);
-
-    const sinHalfPhi = Math.sin(dPhi / 2);
-    const sinHalfLam = Math.sin(dLam / 2);
-    const a = (sinHalfPhi * sinHalfPhi) +
-              Math.cos(phi1) * Math.cos(phi2) * (sinHalfLam * sinHalfLam);
-
-    const centralRad = 2 * Math.asin(Math.min(1, Math.sqrt(a)));
-    const centralDeg = toDeg(centralRad);
-    const fraction = centralDeg / 360;
-    const segKm = fraction * circ;
-
-    totalKm += segKm;
-    totalDeg += centralDeg;
-
-    stepsHtml += `
-      <div class="step-block">
-        <div class="step-title">LEG ${i + 1}: WP${p1.id} (${p1.lat}°, ${p1.lon}°) → WP${p2.id} (${p2.lat}°, ${p2.lon}°)</div>
-        <div>1. Coordinate deltas (Lat/Lon difference): Δφ = ${(p2.lat - p1.lat).toFixed(4)}° | Δλ = ${(p2.lon - p1.lon).toFixed(4)}°</div>
-        <div>2. Haversine intermediate (a): sin²(Δφ/2) + cos(φ₁)·cos(φ₂)·sin²(Δλ/2) = <strong>${a.toExponential(6)}</strong></div>
-        <div>3. Central angle (Δσ°): 2 · arcsin(√a) = <strong>${centralDeg.toFixed(4)}°</strong></div>
-        <div>4. Sphere fraction &amp; arc: (${centralDeg.toFixed(4)}° / 360°) × ${circ.toFixed(2)} km = <strong>${segKm.toFixed(2)} km</strong> (${(fraction * 100).toFixed(3)}% of circumference)</div>
-      </div>
-    `;
-  }
-
-  out.style.display = 'block';
-  out.innerHTML = `
-    <div class="summary-box">
-      <div class="sub">TOTAL SURFACE DISTANCE (${pts.length - 1} LEG${pts.length > 2 ? 'S' : ''})</div>
-      <div class="big-num">${totalKm.toFixed(2)} km <span style="font-size:0.85rem; color:var(--muted);">(${(totalKm * 0.621371).toFixed(2)} mi · ${totalDeg.toFixed(3)}° total arc)</span></div>
-      <div class="sub">Body Circumference (C = 2πr): 2 × π × ${r} km = <strong>${circ.toFixed(2)} km</strong></div>
-    </div>
-    ${stepsHtml}
-    <div class="formula-note">
-      <strong>METHODOLOGY - SPHERICAL HAVERSINE FORMULA:</strong><br>
-      Finds the shortest path across a curved sphere (radius <code>r</code>) instead of a flat map.
-      For each leg, <code>a = sin²(Δφ/2) + cos(φ₁)·cos(φ₂)·sin²(Δλ/2)</code> adjusts for how east-west lines converge near the poles,
-      <code>Δσ = 2·arcsin(√a)</code> measures the angle between the two points from the planet's centre, and <code>d = (Δσ° / 360°) × 2πr</code> turns that section of the full circle into kilometres.
+  return `
+    <div class="pass-output-box">
+      <div class="step-title">NATALJA'S PASS FINDER — TARGET (${NATALJAS_PASS.lat}°, ${NATALJAS_PASS.lon}°)</div>
+      ${rows}
+      <div class="sub">Headings are initial great-circle bearings: enter your new position and re-check as you go.</div>
     </div>
   `;
+}
+
+/**
+ * Validates inputs and computes great-circle surface distances between chained
+ * waypoints using the spherical Haversine formula, plus Natalja's Pass bearings.
+ */
+function calculate() {
+  const out = document.getElementById('output');
+  try {
+    const r = parseFloat(document.getElementById('radius').value);
+
+    updateAllPassBearings();
+
+    if (isNaN(r) || r <= 0) {
+      out.style.display = 'block';
+      out.innerHTML = '<span style="color:#e06c75;">ERROR: Enter a valid planetary radius (r > 0 km).</span>';
+      return;
+    }
+
+    const pts = [];
+    for (let i = 1; i <= 5; i++) {
+      const latVal = document.getElementById('lat' + i).value.trim();
+      const lonVal = document.getElementById('lon' + i).value.trim();
+      const bad = ['lat', 'lon'].some(k => document.getElementById(k + i).validity.badInput);
+      if (bad) {
+        out.style.display = 'block';
+        out.innerHTML = `<span style="color:#e06c75;">ERROR: Waypoint ${i} contains a malformed number.</span>`;
+        return;
+      }
+      if (latVal !== '' || lonVal !== '') {
+        const lat = parseFloat(latVal);
+        const lon = parseFloat(lonVal);
+        if (isNaN(lat) || isNaN(lon)) {
+          out.style.display = 'block';
+          out.innerHTML = `<span style="color:#e06c75;">ERROR: Waypoint ${i} requires both φ (latitude) and λ (longitude).</span>`;
+          return;
+        }
+        if (lat < -90 || lat > 90) {
+          out.style.display = 'block';
+          out.innerHTML = `<span style="color:#e06c75;">ERROR: Waypoint ${i} latitude (φ) must be between -90° and 90°.</span>`;
+          return;
+        }
+        if (lon < -180 || lon > 360) {
+          out.style.display = 'block';
+          out.innerHTML = `<span style="color:#e06c75;">ERROR: Waypoint ${i} longitude (λ) must be between -180° and 360°.</span>`;
+          return;
+        }
+        pts.push({ id: i, lat, lon });
+      }
+    }
+
+    if (pts.length < 2) {
+      out.style.display = 'block';
+      const errHtml = '<span style="color:#e06c75;">ERROR: Enter at least two complete waypoints to calculate distance.</span>';
+      out.innerHTML = (pts.length === 1 && isPassFinderEnabled())
+        ? `<div class="sub">Add a second waypoint to measure a distance between points.</div>${buildPassFinderOutputHtml(pts, r)}`
+        : errHtml;
+      return;
+    }
+
+    const circ = 2 * Math.PI * r;
+    let totalKm = 0;
+    let totalDeg = 0;
+    let stepsHtml = '';
+
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+
+      const { a, centralDeg, fraction, distKm: segKm } = computeHaversine(p1.lat, p1.lon, p2.lat, p2.lon, r);
+
+      totalKm += segKm;
+      totalDeg += centralDeg;
+
+      stepsHtml += `
+        <div class="step-block">
+          <div class="step-title">LEG ${i + 1}: WP${p1.id} (${p1.lat}°, ${p1.lon}°) → WP${p2.id} (${p2.lat}°, ${p2.lon}°)</div>
+          <div>1. Coordinate deltas (Lat/Lon difference): Δφ = ${(p2.lat - p1.lat).toFixed(4)}° | Δλ = ${(p2.lon - p1.lon).toFixed(4)}°</div>
+          <div>2. Haversine intermediate (a): sin²(Δφ/2) + cos(φ₁)·cos(φ₂)·sin²(Δλ/2) = <strong>${a.toExponential(6)}</strong></div>
+          <div>3. Central angle (Δσ°): 2 · arcsin(√a) = <strong>${centralDeg.toFixed(4)}°</strong></div>
+          <div>4. Sphere fraction &amp; arc: (${centralDeg.toFixed(4)}° / 360°) × ${circ.toFixed(2)} km = <strong>${segKm.toFixed(2)} km</strong> (${(fraction * 100).toFixed(3)}% of circumference)</div>
+        </div>
+      `;
+    }
+
+    const passFinderHtml = isPassFinderEnabled() ? buildPassFinderOutputHtml(pts, r) : '';
+
+    out.style.display = 'block';
+    out.innerHTML = `
+      <div class="summary-box">
+        <div class="sub">TOTAL SURFACE DISTANCE (${pts.length - 1} LEG${pts.length > 2 ? 'S' : ''})</div>
+        <div class="big-num">${totalKm.toFixed(2)} km <span style="font-size:0.85rem; color:var(--muted);">(${(totalKm * 0.621371).toFixed(2)} mi · ${totalDeg.toFixed(3)}° total arc)</span></div>
+        <div class="sub">Body Circumference (C = 2πr): 2 × π × ${r} km = <strong>${circ.toFixed(2)} km</strong></div>
+      </div>
+      ${stepsHtml}
+      ${passFinderHtml}
+      <div class="formula-note">
+        <strong>METHODOLOGY - SPHERICAL HAVERSINE FORMULA:</strong><br>
+        Finds the shortest path across a curved sphere (radius <code>r</code>) instead of a flat map.
+        For each leg, <code>a = sin²(Δφ/2) + cos(φ₁)·cos(φ₂)·sin²(Δλ/2)</code> adjusts for how east-west lines converge near the poles,
+        <code>Δσ = 2·arcsin(√a)</code> measures the angle between the two points from the planet's centre, and <code>d = (Δσ° / 360°) × 2πr</code> turns that section of the full circle into kilometres.
+      </div>
+    `;
+  } catch (err) {
+    out.style.display = 'block';
+    out.innerHTML = '<span style="color:#e06c75;">ERROR: Unexpected calculation error. Please check your input values.</span>';
+  }
 }
 
 /**
@@ -983,18 +1228,41 @@ function loadExample() {
 }
 
 /**
- * Resets all waypoint fields and hides the telemetry output panel.
+ * Resets all waypoint fields, clears inline bearing readouts, and hides the output panel.
  */
 function clearAll() {
   for (let i = 1; i <= 5; i++) {
     document.getElementById('lat' + i).value = '';
     document.getElementById('lon' + i).value = '';
   }
+  updateAllPassBearings();
   document.getElementById('output').style.display = 'none';
 }
 
+// Live event wiring for Natalja's Pass compass bearings
+for (let i = 1; i <= 5; i++) {
+  document.getElementById('lat' + i).addEventListener('input', () => updatePassBearingRow(i));
+  document.getElementById('lon' + i).addEventListener('input', () => updatePassBearingRow(i));
+}
+document.getElementById('radius').addEventListener('input', updateAllPassBearings);
+document.getElementById('passFinderToggle').addEventListener('change', () => {
+  updateAllPassBearings();
+  if (document.getElementById('output').style.display !== 'none') {
+    calculate();
+  }
+});
+
+// Flag the results panel as out of date once any input changes
+document.querySelectorAll('#radius, #waypoints input[type="number"]').forEach(el => {
+  el.addEventListener('input', () => {
+    const out = document.getElementById('output');
+    if (out.style.display === 'none' || out.querySelector('.stale-note')) return;
+    out.insertAdjacentHTML('afterbegin', '<div class="stale-note" style="color:#e06c75;">Inputs changed: press COMPUTE to refresh these results.</div>');
+  });
+});
+
 // Press Enter in main waypoint/radius inputs to compute
-document.querySelectorAll('#radius, #waypoints input').forEach(el => {
+document.querySelectorAll('#radius, #waypoints input[type="number"]').forEach(el => {
   el.addEventListener('keydown', e => {
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -1021,6 +1289,9 @@ let sciJustEvaluated = false;
 
 const SCI_ATOMIC_TOKENS = ['arcsin(', 'sin(', 'cos(', 'ANS', '√('];
 
+/**
+ * Escapes HTML special characters for safe display rendering.
+ */
 function sciEscapeHtml(str) {
   return str
     .replace(/&/g, '&amp;')
@@ -1028,6 +1299,9 @@ function sciEscapeHtml(str) {
     .replace(/>/g, '&gt;');
 }
 
+/**
+ * Slides the scientific calculator drawer open or closed.
+ */
 function toggleSciDrawer() {
   const drawer = document.getElementById('sciDrawer');
   const isOpen = drawer.classList.toggle('open');
@@ -1036,6 +1310,9 @@ function toggleSciDrawer() {
   document.getElementById('headerCalcBtn').textContent = isOpen ? '[×] HIDE CALC' : '[+] SCI-CALC';
 }
 
+/**
+ * Switches trig evaluation mode between degrees (DEG) and radians (RAD).
+ */
 function sciToggleAngleMode() {
   sciAngleMode = sciAngleMode === 'DEG' ? 'RAD' : 'DEG';
   const badge = document.getElementById('sciModeBadge');
@@ -1048,6 +1325,9 @@ function sciToggleAngleMode() {
   }
 }
 
+/**
+ * Updates the calculator expression history line, main readout, and caret position.
+ */
 function sciUpdateDisplay(readoutOverride = null) {
   const exprEl = document.getElementById('sciExpr');
   const readoutEl = document.getElementById('sciReadout');
@@ -1080,6 +1360,9 @@ function sciUpdateDisplay(readoutOverride = null) {
   }
 }
 
+/**
+ * Returns the caret position stepped backward by one atomic token or character.
+ */
 function sciPrevStep(pos) {
   if (pos <= 0) return 0;
   const before = sciExpression.slice(0, pos);
@@ -1091,6 +1374,9 @@ function sciPrevStep(pos) {
   return pos - 1;
 }
 
+/**
+ * Returns the caret position stepped forward by one atomic token or character.
+ */
 function sciNextStep(pos) {
   if (pos >= sciExpression.length) return sciExpression.length;
   const after = sciExpression.slice(pos);
@@ -1102,6 +1388,9 @@ function sciNextStep(pos) {
   return pos + 1;
 }
 
+/**
+ * Moves the expression caret left, right, home, or end.
+ */
 function sciMoveCursor(dir) {
   if (sciJustEvaluated) {
     sciJustEvaluated = false;
@@ -1119,6 +1408,9 @@ function sciMoveCursor(dir) {
   sciUpdateDisplay();
 }
 
+/**
+ * Inserts a token at the current caret position (auto-chaining ANS for operators after '=').
+ */
 function sciInsert(token) {
   const isOperator = ['+', '-', '×', '÷'].includes(token);
   if (sciJustEvaluated) {
@@ -1137,6 +1429,9 @@ function sciInsert(token) {
   sciUpdateDisplay();
 }
 
+/**
+ * Wraps the current expression (or ANS after evaluation) in parentheses and squares it.
+ */
 function sciSquare() {
   if (!sciExpression && !sciJustEvaluated) return;
   if (sciJustEvaluated) {
@@ -1149,6 +1444,9 @@ function sciSquare() {
   sciUpdateDisplay();
 }
 
+/**
+ * Deletes the character or atomic token immediately before the caret.
+ */
 function sciBackspace() {
   if (sciJustEvaluated) {
     sciJustEvaluated = false;
@@ -1163,6 +1461,9 @@ function sciBackspace() {
   sciUpdateDisplay();
 }
 
+/**
+ * Deletes the character or atomic token immediately after the caret.
+ */
 function sciDeleteForward() {
   if (sciJustEvaluated) {
     sciJustEvaluated = false;
@@ -1176,6 +1477,9 @@ function sciDeleteForward() {
   sciUpdateDisplay();
 }
 
+/**
+ * Clears the calculator display and resets the caret.
+ */
 function sciClear() {
   sciExpression = '';
   sciCursor = 0;
@@ -1183,6 +1487,9 @@ function sciClear() {
   sciUpdateDisplay('0');
 }
 
+/**
+ * Safely translates calculator display tokens and evaluates the expression.
+ */
 function sciEvaluate() {
   if (!sciExpression.trim()) return;
 
@@ -1208,15 +1515,20 @@ function sciEvaluate() {
       .replace(/−/g, '-')
       .replace(/π/g, `(${Math.PI})`)
       .replace(/ANS/g, `(${sciLastAns})`)
-      .replace(/\)²/g, ')**2')
+      .replace(/²/g, '**2')
       .replace(/√\(/g, 'Math.sqrt(')
       .replace(/(arcsin|sin|cos)\(/g, (m, f) => ({ arcsin: 'calcAsin(', sin: 'calcSin(', cos: 'calcCos(' })[f]);
 
-    // Handle implicit multiplication (e.g., 2π, 2sin(, )( )
+    // Handle implicit multiplication (e.g., 2π, 2sin(, )() )
     jsExpr = jsExpr
       .replace(/(\d|\))\s*\(/g, '$1*(')
       .replace(/(\d|\))\s*(calcSin|calcCos|calcAsin|Math\.sqrt)/g, '$1*$2')
       .replace(/\)\s*(\d)/g, ')*$1');
+
+    // Strip leading zeros (010 would otherwise be read as octal) and separate doubled signs (5--3)
+    jsExpr = jsExpr
+      .replace(/(^|[^\d.])0+(?=\d)/g, '$1')
+      .replace(/([+\-])(?=[+\-])/g, '$1 ');
 
     // Strict character whitelist before evaluation
     if (/[^0-9+\-*/().eE\s_a-zA-Z]/.test(jsExpr)) {
@@ -1243,20 +1555,40 @@ function sciEvaluate() {
   }
 }
 
+/**
+ * Copies the current calculator readout to the clipboard with a fallback.
+ */
 function sciCopyResult(e) {
   if (e) e.stopPropagation();
   const text = document.getElementById('sciReadout').textContent;
-  if (!text || text === 'MATH ERROR') return;
-  const temp = document.createElement('textarea');
-  temp.value = text;
-  document.body.appendChild(temp);
-  temp.select();
-  document.execCommand('copy');
-  document.body.removeChild(temp);
-
   const btn = document.getElementById('sciCopyBtn');
-  btn.textContent = 'COPIED';
-  setTimeout(() => { btn.textContent = 'COPY'; }, 1200);
+  if (!text || text === 'MATH ERROR') return;
+
+  const markCopied = () => {
+    btn.textContent = 'COPIED';
+    setTimeout(() => { btn.textContent = 'COPY'; }, 1200);
+  };
+
+  const fallbackCopy = () => {
+    try {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      markCopied();
+    } catch (err) {
+      btn.textContent = 'FAILED';
+      setTimeout(() => { btn.textContent = 'COPY'; }, 1200);
+    }
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(markCopied).catch(fallbackCopy);
+  } else {
+    fallbackCopy();
+  }
 }
 
 /* =========================================================
@@ -1358,6 +1690,8 @@ document.addEventListener('keydown', e => {
   if (target === sciKeyInputEl) return;
   const tag = (target && target.tagName) || '';
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) return;
+  // Let Enter activate page buttons; keypad buttons still evaluate
+  if (e.key === 'Enter' && (tag === 'BUTTON' || tag === 'SUMMARY') && !target.closest('.sci-grid')) return;
 
   if (e.key === 'ArrowLeft') {
     e.preventDefault();
@@ -1416,6 +1750,9 @@ function sciParsePasted(text) {
   return out;
 }
 
+/**
+ * Inserts sanitized pasted text into the calculator expression at the caret.
+ */
 function sciPasteText(text) {
   const parsed = sciParsePasted(text);
   const btn = document.getElementById('sciPasteBtn');
@@ -1476,6 +1813,9 @@ function sciPasteFromClipboard(e) {
 const SCI_NOTES_KEY = 'nahla_crater_calc_notes_v1';
 const SCI_NOTES_MAX = 1000;
 
+/**
+ * Updates the character counter display for the local scratchpad.
+ */
 function sciUpdateNotesCount() {
   const len = document.getElementById('sciNotes').value.length;
   const el = document.getElementById('sciNotesCount');
@@ -1484,7 +1824,7 @@ function sciUpdateNotesCount() {
 }
 
 /**
- * Loads saved scratchpad text from localStorage on page load.
+ * Loads saved scratchpad text from localStorage on page load and enables auto-save.
  */
 function sciInitNotes() {
   const area = document.getElementById('sciNotes');
