@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Nahla-Cosy Telemetry</title>
+  <!-- Inline SVG Cocktail Glass Favicon (Pink Eclipse neon palette) -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a0d1a'/%3E%3Cpath d='M14 16h36L32 36z' fill='%23f43f8e' fill-opacity='0.28' stroke='%23f472b6' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M21 24h22l-11 12z' fill='%23f43f8e'/%3E%3Cline x1='32' y1='36' x2='32' y2='50' stroke='%2338bdf8' stroke-width='3' stroke-linecap='round'/%3E%3Cline x1='22' y1='50' x2='42' y2='50' stroke='%2338bdf8' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='39' cy='21' r='3' fill='%232dd4bf'/%3E%3C/svg%3E"
+  />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- D3.js for crisp SVG charting & smooth transitions -->
@@ -119,11 +125,11 @@
     }
   </style>
 </head>
-<body class="font-sans antialiased relative flex flex-col items-center justify-start px-4 py-6 sm:px-8 sm:py-10">
+<body class="font-sans antialiased relative flex flex-col items-center justify-start px-3 py-5 sm:px-8 sm:py-10">
   <div class="starfield" aria-hidden="true"></div>
 
   <!-- Main Container -->
-  <main class="relative z-10 w-full max-w-5xl glass-panel rounded-3xl p-6 sm:p-10">
+  <main class="relative z-10 w-full max-w-5xl glass-panel rounded-3xl p-5 sm:p-10">
     <!-- Header -->
     <header class="flex flex-col gap-5 pb-6 border-b border-slate-700/40">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -145,46 +151,46 @@
         <!-- Primary Log Action Button -->
         <button
           id="btn-log"
-          class="tab-btn self-start sm:self-auto shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-medium text-cyan-300/90 bg-cyan-950/40 border border-cyan-500/30 hover:bg-cyan-900/40 hover:text-cyan-200 transition-all cursor-pointer"
+          class="tab-btn self-start sm:self-auto shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-xl text-xs font-medium text-cyan-300/90 bg-cyan-950/40 border border-cyan-500/30 hover:bg-cyan-900/40 hover:text-cyan-200 transition-all cursor-pointer"
           data-mode="log"
         >
           + Log Entry
         </button>
       </div>
 
-      <!-- Dedicated Single-Row View Switcher -->
+      <!-- Dedicated Single-Row View Switcher (horizontally scrollable on mobile) -->
       <div class="flex items-center gap-1.5 overflow-x-auto bg-space-950/70 p-1.5 rounded-2xl border border-slate-800/80" role="tablist" aria-label="Chart View Mode">
         <button
           id="btn-tiers"
-          class="tab-btn tab-active shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-medium border border-transparent transition-all cursor-pointer"
+          class="tab-btn tab-active shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-xl text-xs font-medium border border-transparent transition-all cursor-pointer"
           data-mode="tiers"
         >
           4-Tier Breakdown
         </button>
         <button
           id="btn-binary"
-          class="tab-btn shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all cursor-pointer"
+          class="tab-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all cursor-pointer"
           data-mode="binary"
         >
           No vs. Any Heat
         </button>
         <button
           id="btn-core"
-          class="tab-btn shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all cursor-pointer"
+          class="tab-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all cursor-pointer"
           data-mode="core"
         >
           Core Explicit (Med+)
         </button>
         <button
           id="btn-themes"
-          class="tab-btn shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all cursor-pointer"
+          class="tab-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all cursor-pointer"
           data-mode="themes"
         >
           Main Themes
         </button>
         <button
           id="btn-nahlaism"
-          class="tab-btn shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all cursor-pointer"
+          class="tab-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all cursor-pointer"
           data-mode="nahlaism"
         >
           Nahla-ism
@@ -196,7 +202,7 @@
     <section id="chart-view" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-8 min-h-[460px]">
       <!-- Donut Chart Column -->
       <div class="lg:col-span-6 flex flex-col items-center justify-start relative lg:pt-4">
-        <div id="chart-wrapper" class="relative w-full max-w-[360px] aspect-square flex items-center justify-center">
+        <div id="chart-wrapper" class="relative w-full max-w-[300px] sm:max-w-[360px] aspect-square flex items-center justify-center">
           <!-- D3 SVG mounts here -->
           <div id="chart-container" class="w-full h-full"></div>
 
@@ -217,7 +223,7 @@
 
       <!-- Legend & Stats Column -->
       <div class="lg:col-span-6 flex flex-col gap-4">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 id="mode-title" class="text-sm font-medium uppercase tracking-wider text-slate-300">
             Full Tier Breakdown
           </h2>
@@ -300,8 +306,8 @@
                 id="entry-pillar"
                 class="px-3 py-2 rounded-xl bg-space-900 border border-slate-700/70 text-xs text-slate-100 focus:outline-none focus:border-cyan-400/70"
               >
-                <option value="pillar-beauty">Beauty</option>
                 <option value="pillar-knowledge">Knowledge</option>
+                <option value="pillar-beauty">Beauty</option>
                 <option value="pillar-body">The Body</option>
               </select>
             </label>
@@ -379,9 +385,9 @@
         'theme-comedy': 9,
       },
       nahlaism: {
-        'pillar-body': 32,
         'pillar-knowledge': 28,
         'pillar-beauty': 25,
+        'pillar-body': 32,
       },
     };
 
@@ -541,20 +547,11 @@
       },
       nahlaism: {
         title: 'The Three Pillars of Nahla-ism',
-        ratio: '32 : 28 : 25',
+        ratio: '28 : 25 : 32',
         kicker: 'Nahla-ism',
         sub: '85 Main Entries',
-        note: `<span class="text-cyan-300 font-medium">Manifesto read:</span> Remarkably close to an even third each—<span class="text-pink-300">The Body</span> leads narrowly at <span class="font-mono text-slate-200">37.6%</span>, while <span class="text-cyan-300">Knowledge</span> (<span class="font-mono text-slate-200">32.9%</span>) and <span class="text-purple-300">Beauty</span> (<span class="font-mono text-slate-200">29.4%</span>) carry nearly two-thirds of the book between them.<div class="mt-2 text-[11px] text-slate-500 font-mono">Primary pillar classification across #1–#86</div>`,
+        note: `<span class="text-cyan-300 font-medium">Manifesto read:</span> Remarkably close to an even third each—<span class="text-cyan-300">Knowledge</span> (<span class="font-mono text-slate-200">32.9%</span>) and <span class="text-purple-300">Beauty</span> (<span class="font-mono text-slate-200">29.4%</span>) carry nearly two-thirds of the book between them, while <span class="text-pink-300">The Body</span> leads narrowly at <span class="font-mono text-slate-200">37.6%</span>.<div class="mt-2 text-[11px] text-slate-500 font-mono">Primary pillar classification across #1–#86</div>`,
         items: [
-          {
-            id: 'pillar-body',
-            label: 'The Body',
-            count: 32,
-            pct: 37.6,
-            color: '#f43f8e',
-            glow: 'rgba(244, 63, 142, 0.6)',
-            desc: 'Appetite, relief, explicit intimacy, baths, coffee, oil & physical presence',
-          },
           {
             id: 'pillar-knowledge',
             label: 'Knowledge',
@@ -572,6 +569,15 @@
             color: '#a78bfa',
             glow: 'rgba(167, 139, 250, 0.6)',
             desc: 'Rebekah & Hope-light, The Pink Eclipse, Petal, Milky Way Mixing & style',
+          },
+          {
+            id: 'pillar-body',
+            label: 'The Body',
+            count: 32,
+            pct: 37.6,
+            color: '#f43f8e',
+            glow: 'rgba(244, 63, 142, 0.6)',
+            desc: 'Appetite, relief, explicit intimacy, baths, coffee, oil & physical presence',
           },
         ],
       },
@@ -788,7 +794,7 @@
       DATASETS.themes.sub = `${TOTAL_ENTRIES} Main Entries`;
       DATASETS.themes.ratio = DATASETS.themes.items.map((it) => it.count).join(' : ');
 
-      // Update Nahla-ism dataset
+      // Update Nahla-ism dataset (Knowledge, Beauty, The Body)
       DATASETS.nahlaism.items.forEach((it) => {
         it.count = nahlaism[it.id];
         it.pct = pct(it.count);
