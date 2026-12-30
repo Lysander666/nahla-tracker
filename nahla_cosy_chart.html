@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nahla-Cosy Telemetry</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- D3.js for crisp SVG charting & smooth transitions -->
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono for telemetry feel -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            space: {
+              950: '#05060c',
+              900: '#0a0d1a',
+              800: '#11162a',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Subtle starfield + atmospheric radial nebula matching The Pink Eclipse */
+    body {
+      background-color: #05060c;
+      background-image:
+        radial-gradient(circle at 18% 18%, rgba(244, 63, 142, 0.10), transparent 36%),
+        radial-gradient(circle at 82% 78%, rgba(34, 211, 238, 0.09), transparent 38%),
+        radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.06), transparent 55%);
+      color: #e2e8f0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Fine procedural starfield overlay */
+    .starfield {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(1px 1px at 12% 24%, rgba(255, 255, 255, 0.45), transparent),
+        radial-gradient(1px 1px at 34% 68%, rgba(255, 255, 255, 0.30), transparent),
+        radial-gradient(1.5px 1.5px at 72% 19%, rgba(186, 230, 253, 0.55), transparent),
+        radial-gradient(1px 1px at 88% 44%, rgba(255, 255, 255, 0.35), transparent),
+        radial-gradient(1.2px 1.2px at 56% 85%, rgba(251, 207, 232, 0.45), transparent),
+        radial-gradient(1px 1px at 22% 88%, rgba(255, 255, 255, 0.25), transparent),
+        radial-gradient(1px 1px at 94% 82%, rgba(255, 255, 255, 0.3), transparent),
+        radial-gradient(1px 1px at 47% 12%, rgba(165, 243, 252, 0.4), transparent);
+      background-size: 420px 420px;
+      opacity: 0.7;
+    }
+
+    /* Glass panel styling */
+    .glass-panel {
+      background: rgba(12, 16, 30, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    /* Active pill glow */
+    .tab-active {
+      background: linear-gradient(135deg, rgba(244, 63, 142, 0.22), rgba(139, 92, 246, 0.22));
+      border-color: rgba(244, 114, 182, 0.45);
+      color: #fdf2f8;
+      box-shadow: 0 0 18px rgba(244, 63, 142, 0.18);
+    }
+
+    /* Smooth SVG arc transitions */
+    .slice-path {
+      transition: opacity 220ms ease, filter 220ms ease;
+      cursor: pointer;
+    }
+
+    /* Dark-themed scrollbars (Firefox + WebKit/Chromium) */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(100, 116, 139, 0.45) rgba(5, 6, 12, 0.65);
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(5, 6, 12, 0.65);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 9999px;
+      border: 2px solid rgba(5, 6, 12, 0.65);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(244, 114, 182, 0.55);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased relative flex items-center justify-center p-4 sm:p-8">
+  <div class="starfield" aria-hidden="true"></div>
+
+  <!-- Main Container -->
+  <main class="relative z-10 w-full max-w-5xl glass-panel rounded-3xl p-6 sm:p-10">
+    <!-- Header -->
+    <header class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-slate-700/40">
+      <div>
+        <div class="flex items-center gap-2 mb-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-pink-400 shadow-[0_0_10px_#f472b6]"></span>
+          <p class="font-mono text-xs tracking-[0.22em] uppercase text-cyan-300/80">
+            Telemetry // Entries #1–#86
+          </p>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-50">
+          Nahla-Cosy <span class="text-slate-400 font-light">Telemetric Profile</span>
+        </h1>
+        <p class="text-sm text-slate-400 mt-1">
+          <span id="header-count">85</span> main-spine entries (incl. #72a &amp; #72b separately) &middot; Excludes bundled side packs
+        </p>
+      </div>
+
+      <!-- View Switcher Pills -->
+      <div class="flex flex-wrap gap-2 bg-space-950/70 p-1.5 rounded-2xl border border-slate-800/80" role="tablist" aria-label="Chart View Mode">
+        <button
+          id="btn-tiers"
+          class="tab-btn tab-active px-3.5 py-2 rounded-xl text-xs font-medium border border-transparent transition-all"
+          data-mode="tiers"
+        >
+          4-Tier Breakdown
+        </button>
+        <button
+          id="btn-binary"
+          class="tab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all"
+          data-mode="binary"
+        >
+          No vs. Any Heat
+        </button>
+        <button
+          id="btn-core"
+          class="tab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all"
+          data-mode="core"
+        >
+          Core Explicit (Med+)
+        </button>
+        <button
+          id="btn-themes"
+          class="tab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all"
+          data-mode="themes"
+        >
+          Main Themes
+        </button>
+        <button
+          id="btn-nahlaism"
+          class="tab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all"
+          data-mode="nahlaism"
+        >
+          Nahla-ism
+        </button>
+        <button
+          id="btn-log"
+          class="tab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-cyan-300/90 border border-cyan-500/20 hover:text-cyan-200 transition-all"
+          data-mode="log"
+        >
+          + Log Entry
+        </button>
+      </div>
+    </header>
+
+    <!-- Chart & Legend Grid -->
+    <section id="chart-view" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-8">
+      <!-- Donut Chart Column -->
+      <div class="lg:col-span-6 flex flex-col items-center justify-center relative">
+        <div id="chart-wrapper" class="relative w-full max-w-[360px] aspect-square flex items-center justify-center">
+          <!-- D3 SVG mounts here -->
+          <div id="chart-container" class="w-full h-full"></div>
+
+          <!-- Center Readout -->
+          <div id="center-readout" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-8">
+            <span id="center-kicker" class="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
+              Main Spine
+            </span>
+            <span id="center-value" class="font-mono text-4xl sm:text-5xl font-semibold text-white mt-1 tracking-tight">
+              85
+            </span>
+            <span id="center-sub" class="text-xs text-slate-400 mt-1">
+              Total Entries
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Legend & Stats Column -->
+      <div class="lg:col-span-6 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <h2 id="mode-title" class="text-sm font-medium uppercase tracking-wider text-slate-300">
+            Full Tier Breakdown
+          </h2>
+          <span id="mode-ratio" class="font-mono text-xs text-cyan-300/90 bg-cyan-950/40 border border-cyan-500/20 px-2.5 py-1 rounded-lg">
+            47 : 10 : 7 : 21
+          </span>
+        </div>
+
+        <!-- Dynamic Legend Cards -->
+        <div id="legend-container" class="flex flex-col gap-3"></div>
+
+        <!-- Compact Context Note -->
+        <div id="orbital-note" class="mt-2 p-4 rounded-2xl bg-space-950/50 border border-slate-800/70 text-xs text-slate-400 leading-relaxed">
+          <span class="text-pink-300 font-medium">Orbital note:</span>
+          Just over half of the main book (<span class="font-mono text-slate-200">55.3%</span>) stays strictly non-explicit slice-of-life, telemetry, and dry comedy. When the hatch bolts, it tends to commit cleanly to <span class="text-rose-300">High</span>.
+          <div class="mt-2 text-[11px] text-slate-500 font-mono">
+            Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Log Entry / Backup Panel -->
+    <section id="log-view" class="hidden pt-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Input Form -->
+        <div class="lg:col-span-7 flex flex-col gap-4 p-5 rounded-2xl bg-space-950/55 border border-slate-800/80">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-medium uppercase tracking-wider text-slate-200">
+              Drop Entry Summary
+            </h2>
+            <span class="font-mono text-[11px] text-cyan-300/80">Auto-classifies on paste</span>
+          </div>
+
+          <input
+            id="entry-title"
+            type="text"
+            placeholder='e.g. Entry #87 — "Title Here"'
+            class="w-full px-3.5 py-2.5 rounded-xl bg-space-900/90 border border-slate-700/70 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-pink-400/70 transition-colors"
+          />
+
+          <textarea
+            id="entry-summary"
+            rows="4"
+            placeholder="Paste your one-paragraph entry summary here... Explicitness tier, theme, and Nahla-ism pillar will auto-select below (and you can override any of them)."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-space-900/90 border border-slate-700/70 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-pink-400/70 transition-colors resize-y"
+          ></textarea>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label class="flex flex-col gap-1">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Explicitness</span>
+              <select
+                id="entry-tier"
+                class="px-3 py-2 rounded-xl bg-space-900 border border-slate-700/70 text-xs text-slate-100 focus:outline-none focus:border-cyan-400/70"
+              >
+                <option value="no">No (Non-Explicit)</option>
+                <option value="mild">Mild</option>
+                <option value="med">Med</option>
+                <option value="high">High</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Main Theme</span>
+              <select
+                id="entry-theme"
+                class="px-3 py-2 rounded-xl bg-space-900 border border-slate-700/70 text-xs text-slate-100 focus:outline-none focus:border-cyan-400/70"
+              >
+                <option value="theme-sanctuary">Sanctuary, Domestic &amp; Music</option>
+                <option value="theme-intimacy">Intimacy &amp; The Body</option>
+                <option value="theme-science">Science, Math &amp; Craft</option>
+                <option value="theme-fleet">Fleet Politics &amp; Solitude</option>
+                <option value="theme-comedy">Dry Comedy &amp; Lore</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Nahla-ism Pillar</span>
+              <select
+                id="entry-pillar"
+                class="px-3 py-2 rounded-xl bg-space-900 border border-slate-700/70 text-xs text-slate-100 focus:outline-none focus:border-cyan-400/70"
+              >
+                <option value="pillar-beauty">Beauty</option>
+                <option value="pillar-knowledge">Knowledge</option>
+                <option value="pillar-body">The Body</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <button
+              id="btn-add-entry"
+              type="button"
+              class="px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-pink-500/90 to-purple-500/90 hover:from-pink-400 hover:to-purple-400 shadow-[0_0_20px_rgba(244,63,142,0.25)] transition-all cursor-pointer"
+            >
+              Add Entry &amp; Update Charts
+            </button>
+            <span id="log-status" class="font-mono text-[11px] text-emerald-300/90 min-h-[1rem]"></span>
+          </div>
+        </div>
+
+        <!-- Saved Entries & Backup Controls -->
+        <div class="lg:col-span-5 flex flex-col gap-4 p-5 rounded-2xl bg-space-950/55 border border-slate-800/80">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-medium uppercase tracking-wider text-slate-200">
+              Cached Entries (<span id="custom-count">0</span>)
+            </h2>
+            <span class="font-mono text-[11px] text-slate-500">localStorage</span>
+          </div>
+
+          <div id="custom-entries-list" class="flex flex-col gap-2 max-h-56 overflow-y-auto pr-1"></div>
+
+          <div class="mt-auto pt-3 border-t border-slate-800/70 flex flex-wrap gap-2">
+            <button
+              id="btn-export-json"
+              type="button"
+              class="px-3 py-2 rounded-xl text-xs font-medium text-cyan-200 bg-cyan-950/50 border border-cyan-500/30 hover:bg-cyan-900/50 transition-colors cursor-pointer"
+            >
+              Export JSON
+            </button>
+            <label class="px-3 py-2 rounded-xl text-xs font-medium text-slate-200 bg-slate-800/70 border border-slate-700/70 hover:bg-slate-700/70 transition-colors cursor-pointer">
+              Import JSON
+              <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
+            </label>
+            <button
+              id="btn-clear-entries"
+              type="button"
+              class="ml-auto px-3 py-2 rounded-xl text-xs font-medium text-rose-300 bg-rose-950/40 border border-rose-500/25 hover:bg-rose-900/40 transition-colors cursor-pointer"
+            >
+              Clear Added
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-8 pt-5 border-t border-slate-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] font-mono text-slate-500">
+      <span>SHIP: MILEY // LOUNGE: THE PINK ECLIPSE</span>
+      <span>DATA: NAHLA-COSY MASTER TRACKER (Q4/Q1 3312–3313)</span>
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // Data Definitions (from the 85 main-spine entries in nahla_cosy_tracker.md)
+    // =========================================================================
+    const BASE_TOTAL = 85;
+    let TOTAL_ENTRIES = BASE_TOTAL;
+    const STORAGE_KEY = 'nahla_cosy_custom_entries_v1';
+
+    const BASE_COUNTS = {
+      tiers: { no: 47, high: 21, mild: 10, med: 7 },
+      themes: {
+        'theme-intimacy': 28,
+        'theme-sanctuary': 21,
+        'theme-science': 14,
+        'theme-fleet': 13,
+        'theme-comedy': 9,
+      },
+      nahlaism: {
+        'pillar-body': 32,
+        'pillar-knowledge': 28,
+        'pillar-beauty': 25,
+      },
+    };
+
+    const DATASETS = {
+      tiers: {
+        title: 'Full Tier Breakdown',
+        ratio: '47 : 10 : 7 : 21',
+        kicker: 'Main Spine',
+        sub: 'Total Entries',
+        note: `<span class="text-pink-300 font-medium">Orbital note:</span> Just over half of the main book (<span class="font-mono text-slate-200">55.3%</span>) stays strictly non-explicit slice-of-life, telemetry, and dry comedy. When the hatch bolts, it tends to commit cleanly to <span class="text-rose-300">High</span>.<div class="mt-2 text-[11px] text-slate-500 font-mono">Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)</div>`,
+        items: [
+          {
+            id: 'no',
+            label: 'Non-Explicit (No)',
+            count: 47,
+            pct: 55.3,
+            color: '#38bdf8',
+            glow: 'rgba(56, 189, 248, 0.55)',
+            desc: 'Telemetry, math, ship politics, dry comedy & domestic sanctuary',
+          },
+          {
+            id: 'high',
+            label: 'High',
+            count: 21,
+            pct: 24.7,
+            color: '#f43f8e',
+            glow: 'rgba(244, 63, 142, 0.6)',
+            desc: 'Unapologetically explicit centerpiece scenes & high-heat payoffs',
+          },
+          {
+            id: 'mild',
+            label: 'Mild',
+            count: 10,
+            pct: 11.8,
+            color: '#2dd4bf',
+            glow: 'rgba(45, 212, 191, 0.55)',
+            desc: 'Flirtation, teasing, suggestive moments & light tension',
+          },
+          {
+            id: 'med',
+            label: 'Med',
+            count: 7,
+            pct: 8.2,
+            color: '#a78bfa',
+            glow: 'rgba(167, 139, 250, 0.6)',
+            desc: 'Clear explicitness & escalation without full centerpiece intensity',
+          },
+        ],
+      },
+      binary: {
+        title: 'Non-Explicit vs. Any Heat',
+        ratio: '47 : 38 (1.24 : 1)',
+        kicker: 'Binary Split',
+        sub: 'No vs. Mild/Med/High',
+        note: `<span class="text-pink-300 font-medium">Orbital note:</span> Even counting every <span class="text-teal-300">Mild</span> tease and suggestion as heat, the non-explicit side still edges out the explicit side (<span class="font-mono text-slate-200">55.3%</span> vs. <span class="font-mono text-slate-200">44.7%</span>).<div class="mt-2 text-[11px] text-slate-500 font-mono">Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)</div>`,
+        items: [
+          {
+            id: 'no',
+            label: 'Non-Explicit (No)',
+            count: 47,
+            pct: 55.3,
+            color: '#38bdf8',
+            glow: 'rgba(56, 189, 248, 0.55)',
+            desc: 'Pure slice-of-life, sci-fi logbook, banter & emotional arcs',
+          },
+          {
+            id: 'any',
+            label: 'Any Heat (Mild + Med + High)',
+            count: 38,
+            pct: 44.7,
+            color: '#f43f8e',
+            glow: 'rgba(244, 63, 142, 0.6)',
+            desc: 'Combined total of Mild (10), Med (7), and High (21) entries',
+          },
+        ],
+      },
+      core: {
+        title: 'Core Explicit (Med & High)',
+        ratio: '57 : 28 (~2 : 1)',
+        kicker: 'Core Split',
+        sub: 'No+Mild vs. Med+High',
+        note: `<span class="text-pink-300 font-medium">Orbital note:</span> Grouping <span class="text-teal-300">Mild</span> teasing and banter with non-explicit entries puts the book right around a <span class="font-mono text-slate-200">2 : 1</span> ratio of story-first breathing room to core explicit scenes.<div class="mt-2 text-[11px] text-slate-500 font-mono">Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)</div>`,
+        items: [
+          {
+            id: 'low',
+            label: 'No + Mild',
+            count: 57,
+            pct: 67.1,
+            color: '#38bdf8',
+            glow: 'rgba(56, 189, 248, 0.55)',
+            desc: 'Non-explicit (47) grouped with Mild teasing/banter (10)',
+          },
+          {
+            id: 'core-exp',
+            label: 'Med + High',
+            count: 28,
+            pct: 32.9,
+            color: '#f43f8e',
+            glow: 'rgba(244, 63, 142, 0.6)',
+            desc: 'Fully explicit core entries: Med (7) + High (21)',
+          },
+        ],
+      },
+      themes: {
+        title: 'Primary Themes (Whole Book)',
+        ratio: '28 : 21 : 14 : 13 : 9',
+        kicker: 'Thematic Spine',
+        sub: '85 Main Entries',
+        note: `<span class="text-amber-300 font-medium">Thematic read:</span> Even with <span class="text-pink-300">Intimacy &amp; The Body</span> as the largest single slice, over two-thirds of the book’s primary focus is split between sanctuary, hard sci-fi craft, fleet politics, and dry comedy.<div class="mt-2 text-[11px] text-slate-500 font-mono">Grouped by each entry’s dominant focus across #1–#86</div>`,
+        items: [
+          {
+            id: 'theme-intimacy',
+            label: 'Intimacy & The Body',
+            count: 28,
+            pct: 32.9,
+            color: '#f43f8e',
+            glow: 'rgba(244, 63, 142, 0.6)',
+            desc: 'Power dynamics, devotion, solo rituals, and unapologetic trio heat',
+          },
+          {
+            id: 'theme-sanctuary',
+            label: 'Sanctuary, Domestic & Music',
+            count: 21,
+            pct: 24.7,
+            color: '#38bdf8',
+            glow: 'rgba(56, 189, 248, 0.55)',
+            desc: 'Baths, coffee, Petal loops, Milky Way Mixing & bolted-hatch peace',
+          },
+          {
+            id: 'theme-science',
+            label: 'Science, Math & Craft',
+            count: 14,
+            pct: 16.5,
+            color: '#2dd4bf',
+            glow: 'rgba(45, 212, 191, 0.55)',
+            desc: 'Void Vector, haversine proofs, crater geometry & heuristic dossiers',
+          },
+          {
+            id: 'theme-fleet',
+            label: 'Fleet Politics & Solitude',
+            count: 13,
+            pct: 15.3,
+            color: '#a78bfa',
+            glow: 'rgba(167, 139, 250, 0.6)',
+            desc: 'Serani, Violet, six carriers, comms boundaries & hiding out on 8a',
+          },
+          {
+            id: 'theme-comedy',
+            label: 'Dry Comedy & Lore',
+            count: 9,
+            pct: 10.6,
+            color: '#fbbf24',
+            glow: 'rgba(251, 191, 36, 0.55)',
+            desc: 'Arch roasts, AI autonomy lore, The Daily Nun & Nahla-ism riffs',
+          },
+        ],
+      },
+      nahlaism: {
+        title: 'The Three Pillars of Nahla-ism',
+        ratio: '32 : 28 : 25',
+        kicker: 'Nahla-ism',
+        sub: '85 Main Entries',
+        note: `<span class="text-cyan-300 font-medium">Manifesto read:</span> Remarkably close to an even third each—<span class="text-pink-300">The Body</span> leads narrowly at <span class="font-mono text-slate-200">37.6%</span>, while <span class="text-cyan-300">Knowledge</span> (<span class="font-mono text-slate-200">32.9%</span>) and <span class="text-purple-300">Beauty</span> (<span class="font-mono text-slate-200">29.4%</span>) carry nearly two-thirds of the book between them.<div class="mt-2 text-[11px] text-slate-500 font-mono">Primary pillar classification across #1–#86</div>`,
+        items: [
+          {
+            id: 'pillar-body',
+            label: 'The Body',
+            count: 32,
+            pct: 37.6,
+            color: '#f43f8e',
+            glow: 'rgba(244, 63, 142, 0.6)',
+            desc: 'Appetite, relief, explicit intimacy, baths, coffee, oil & physical presence',
+          },
+          {
+            id: 'pillar-knowledge',
+            label: 'Knowledge',
+            count: 28,
+            pct: 32.9,
+            color: '#38bdf8',
+            glow: 'rgba(56, 189, 248, 0.55)',
+            desc: 'Void Vector, haversine math, ship dossiers, AI laws & fleet reading',
+          },
+          {
+            id: 'pillar-beauty',
+            label: 'Beauty',
+            count: 25,
+            pct: 29.4,
+            color: '#a78bfa',
+            glow: 'rgba(167, 139, 250, 0.6)',
+            desc: 'Rebekah & Hope-light, The Pink Eclipse, Petal, Milky Way Mixing & style',
+          },
+        ],
+      },
+    };
+
+    // =========================================================================
+    // D3 Chart Setup
+    // =========================================================================
+    const size = 360;
+    const radius = size / 2;
+    const innerRadius = radius * 0.62;
+    const outerRadius = radius * 0.86;
+    const hoverOuterRadius = radius * 0.92;
+
+    const svg = d3
+      .select('#chart-container')
+      .append('svg')
+      .attr('viewBox', `0 0 ${size} ${size}`)
+      .attr('class', 'w-full h-full overflow-visible');
+
+    // Defs for classy subtle neon drop-shadows
+    const defs = svg.append('defs');
+
+    function ensureGlowFilter(id, color) {
+      if (defs.select(`#${id}`).empty()) {
+        const filter = defs
+          .append('filter')
+          .attr('id', id)
+          .attr('x', '-30%')
+          .attr('y', '-30%')
+          .attr('width', '160%')
+          .attr('height', '160%');
+        filter
+          .append('feDropShadow')
+          .attr('dx', 0)
+          .attr('dy', 0)
+          .attr('stdDeviation', 4.5)
+          .attr('flood-color', color)
+          .attr('flood-opacity', 0.65);
+      }
+    }
+
+    const chartGroup = svg
+      .append('g')
+      .attr('transform', `translate(${radius}, ${radius})`);
+
+    // Subtle outer orbital guide ring for space-telemetry feel
+    chartGroup
+      .append('circle')
+      .attr('r', outerRadius + 13)
+      .attr('fill', 'none')
+      .attr('stroke', 'rgba(148, 163, 184, 0.14)')
+      .attr('stroke-width', 1)
+      .attr('stroke-dasharray', '3 6');
+
+    chartGroup
+      .append('circle')
+      .attr('r', innerRadius - 10)
+      .attr('fill', 'none')
+      .attr('stroke', 'rgba(148, 163, 184, 0.10)')
+      .attr('stroke-width', 1);
+
+    const arc = d3
+      .arc()
+      .innerRadius(innerRadius)
+      .outerRadius(outerRadius)
+      .cornerRadius(6)
+      .padAngle(0.025);
+
+    const arcHover = d3
+      .arc()
+      .innerRadius(innerRadius - 2)
+      .outerRadius(hoverOuterRadius)
+      .cornerRadius(7)
+      .padAngle(0.025);
+
+    const pie = d3
+      .pie()
+      .sort(null)
+      .value((d) => d.count);
+
+    let currentMode = 'tiers';
+
+    // DOM References
+    const centerKicker = document.getElementById('center-kicker');
+    const centerValue = document.getElementById('center-value');
+    const centerSub = document.getElementById('center-sub');
+    const modeTitle = document.getElementById('mode-title');
+    const modeRatio = document.getElementById('mode-ratio');
+    const legendContainer = document.getElementById('legend-container');
+    const orbitalNote = document.getElementById('orbital-note');
+    const chartView = document.getElementById('chart-view');
+    const logView = document.getElementById('log-view');
+    const headerCount = document.getElementById('header-count');
+
+    const entryTitleInput = document.getElementById('entry-title');
+    const entrySummaryInput = document.getElementById('entry-summary');
+    const entryTierSelect = document.getElementById('entry-tier');
+    const entryThemeSelect = document.getElementById('entry-theme');
+    const entryPillarSelect = document.getElementById('entry-pillar');
+    const logStatus = document.getElementById('log-status');
+    const customCountEl = document.getElementById('custom-count');
+    const customEntriesList = document.getElementById('custom-entries-list');
+
+    function loadCustomEntries() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        return [];
+      }
+    }
+
+    let customEntries = loadCustomEntries();
+
+    function saveCustomEntries() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(customEntries));
+      } catch (err) {
+        showStatus('Storage unavailable in this context', true);
+      }
+    }
+
+    function showStatus(msg, isError = false) {
+      logStatus.textContent = msg;
+      logStatus.className = `font-mono text-[11px] min-h-[1rem] ${isError ? 'text-rose-300' : 'text-emerald-300/90'}`;
+      if (msg) {
+        setTimeout(() => {
+          if (logStatus.textContent === msg) logStatus.textContent = '';
+        }, 3500);
+      }
+    }
+
+    // Lightweight keyword classifier for quick auto-tagging on paste
+    function classifySummary(text) {
+      const t = text.toLowerCase();
+      let tier = 'no';
+      if (/\b(orgasm|climax|shatter|cunt|ass|plug|wand|free-for-all|mixology|fucking|devours|explodes)\b/.test(t)) {
+        tier = 'high';
+      } else if (/\b(masturbat|grope|strip|naked|lick|kissed her|explicit|moan|nipple|wet|thighs)\b/.test(t)) {
+        tier = 'med';
+      } else if (/\b(thong|crop top|teas|flirt|silver heels|lingerie|massag|barefoot|underwear|dirty)\b/.test(t)) {
+        tier = 'mild';
+      }
+
+      let theme = 'theme-sanctuary';
+      if (tier === 'high' || tier === 'med') {
+        theme = 'theme-intimacy';
+      } else if (/\b(haversine|void vector|formula|math|code|telemetry|crater|orbit|dossier|system|jump|fuel|star)\b/.test(t)) {
+        theme = 'theme-science';
+      } else if (/\b(serani|violet|carrier|comms|fleet|meet-up|meetup|hope|void|nahla|off-grid|berber)\b/.test(t)) {
+        theme = 'theme-fleet';
+      } else if (/\b(joke|laugh|roast|arch|nun|lore|copyright|ai autonomy|sunny-dom|bonus track)\b/.test(t)) {
+        theme = 'theme-comedy';
+      }
+
+      let pillar = 'pillar-beauty';
+      if (tier === 'high' || tier === 'med' || /\b(bath|coffee|oil|almond|massage|body|sleep|shower|milk|beer|ale)\b/.test(t)) {
+        pillar = 'pillar-body';
+      } else if (theme === 'theme-science' || theme === 'theme-fleet' || /\b(law|audit|protocol|plan|inquiry|decides)\b/.test(t)) {
+        pillar = 'pillar-knowledge';
+      }
+
+      return { tier, theme, pillar };
+    }
+
+    function recomputeDatasets() {
+      const tiers = { ...BASE_COUNTS.tiers };
+      const themes = { ...BASE_COUNTS.themes };
+      const nahlaism = { ...BASE_COUNTS.nahlaism };
+
+      customEntries.forEach((e) => {
+        if (tiers[e.tier] !== undefined) tiers[e.tier] += 1;
+        if (themes[e.theme] !== undefined) themes[e.theme] += 1;
+        if (nahlaism[e.pillar] !== undefined) nahlaism[e.pillar] += 1;
+      });
+
+      TOTAL_ENTRIES = BASE_TOTAL + customEntries.length;
+      headerCount.textContent = TOTAL_ENTRIES;
+      customCountEl.textContent = customEntries.length;
+
+      const pct = (n) => (TOTAL_ENTRIES > 0 ? (n / TOTAL_ENTRIES) * 100 : 0);
+
+      // Update 4-tier dataset
+      DATASETS.tiers.items.forEach((it) => {
+        it.count = tiers[it.id];
+        it.pct = pct(it.count);
+      });
+      DATASETS.tiers.ratio = `${tiers.no} : ${tiers.mild} : ${tiers.med} : ${tiers.high}`;
+
+      // Update binary dataset
+      const anyHeat = tiers.mild + tiers.med + tiers.high;
+      DATASETS.binary.items[0].count = tiers.no;
+      DATASETS.binary.items[0].pct = pct(tiers.no);
+      DATASETS.binary.items[1].count = anyHeat;
+      DATASETS.binary.items[1].pct = pct(anyHeat);
+      DATASETS.binary.ratio = `${tiers.no} : ${anyHeat} (${anyHeat ? (tiers.no / anyHeat).toFixed(2) : '∞'} : 1)`;
+
+      // Update core explicit dataset
+      const lowCount = tiers.no + tiers.mild;
+      const coreCount = tiers.med + tiers.high;
+      DATASETS.core.items[0].count = lowCount;
+      DATASETS.core.items[0].pct = pct(lowCount);
+      DATASETS.core.items[1].count = coreCount;
+      DATASETS.core.items[1].pct = pct(coreCount);
+      DATASETS.core.ratio = `${lowCount} : ${coreCount} (${coreCount ? (lowCount / coreCount).toFixed(2) : '∞'} : 1)`;
+
+      // Update themes dataset
+      DATASETS.themes.items.forEach((it) => {
+        it.count = themes[it.id];
+        it.pct = pct(it.count);
+      });
+      DATASETS.themes.sub = `${TOTAL_ENTRIES} Main Entries`;
+      DATASETS.themes.ratio = DATASETS.themes.items.map((it) => it.count).join(' : ');
+
+      // Update Nahla-ism dataset
+      DATASETS.nahlaism.items.forEach((it) => {
+        it.count = nahlaism[it.id];
+        it.pct = pct(it.count);
+      });
+      DATASETS.nahlaism.sub = `${TOTAL_ENTRIES} Main Entries`;
+      DATASETS.nahlaism.ratio = DATASETS.nahlaism.items.map((it) => it.count).join(' : ');
+    }
+
+    function renderCustomEntriesList() {
+      customEntriesList.innerHTML = '';
+      if (!customEntries.length) {
+        customEntriesList.innerHTML = `<div class="text-xs text-slate-500 italic py-4 text-center">No extra entries cached yet. Base tracker (#1–#86) is loaded.</div>`;
+        return;
+      }
+
+      customEntries.slice().reverse().forEach((entry) => {
+        const row = document.createElement('div');
+        row.className = 'p-3 rounded-xl bg-space-900/80 border border-slate-800/80 flex items-start justify-between gap-3';
+        row.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-xs font-medium text-slate-100 truncate">${entry.title || 'Untitled Entry'}</div>
+            <div class="mt-1 flex flex-wrap gap-1.5 font-mono text-[10px]">
+              <span class="px-1.5 py-0.5 rounded bg-pink-500/15 text-pink-300 border border-pink-500/20">${entry.tier.toUpperCase()}</span>
+              <span class="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/20">${entry.theme.replace('theme-', '')}</span>
+              <span class="px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/20">${entry.pillar.replace('pillar-', '')}</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            data-remove-id="${entry.id}"
+            class="shrink-0 text-[11px] font-mono text-slate-500 hover:text-rose-300 transition-colors cursor-pointer"
+            title="Remove entry"
+          >
+            ✕
+          </button>
+        `;
+        row.querySelector('[data-remove-id]').addEventListener('click', () => {
+          customEntries = customEntries.filter((x) => x.id !== entry.id);
+          saveCustomEntries();
+          recomputeDatasets();
+          renderCustomEntriesList();
+          showStatus('Entry removed');
+        });
+        customEntriesList.appendChild(row);
+      });
+    }
+
+    function resetCenterReadout() {
+      const ds = DATASETS[currentMode];
+      centerKicker.textContent = ds.kicker;
+      centerKicker.style.color = '#94a3b8';
+      centerValue.textContent = TOTAL_ENTRIES;
+      centerValue.style.color = '#ffffff';
+      centerSub.textContent = ds.sub;
+    }
+
+    function highlightSlice(item) {
+      // Update center readout
+      centerKicker.textContent = item.label;
+      centerKicker.style.color = item.color;
+      centerValue.textContent = `${item.pct.toFixed(1)}%`;
+      centerValue.style.color = '#f8fafc';
+      centerSub.textContent = `${item.count} of ${TOTAL_ENTRIES} entries`;
+
+      // Highlight arc
+      chartGroup.selectAll('path.slice-path').each(function (d) {
+        const isMatch = d.data.id === item.id;
+        d3.select(this)
+          .transition()
+          .duration(180)
+          .attr('d', isMatch ? arcHover(d) : arc(d))
+          .style('opacity', isMatch ? 1 : 0.38)
+          .style('filter', isMatch ? `url(#glow-${d.data.id})` : 'none');
+      });
+
+      // Highlight legend card
+      document.querySelectorAll('.legend-card').forEach((card) => {
+        if (card.dataset.id === item.id) {
+          card.style.borderColor = item.color;
+          card.style.backgroundColor = 'rgba(20, 26, 46, 0.85)';
+          card.style.boxShadow = `0 0 20px ${item.glow.replace('0.55', '0.16').replace('0.6', '0.18')}`;
+        } else {
+          card.style.opacity = '0.55';
+        }
+      });
+    }
+
+    function clearHighlight() {
+      resetCenterReadout();
+      chartGroup.selectAll('path.slice-path').each(function (d) {
+        d3.select(this)
+          .transition()
+          .duration(180)
+          .attr('d', arc(d))
+          .style('opacity', 0.94)
+          .style('filter', `url(#glow-${d.data.id})`);
+      });
+      document.querySelectorAll('.legend-card').forEach((card) => {
+        card.style.borderColor = 'rgba(148, 163, 184, 0.14)';
+        card.style.backgroundColor = 'rgba(15, 20, 36, 0.65)';
+        card.style.boxShadow = 'none';
+        card.style.opacity = '1';
+      });
+    }
+
+    function renderLegend(items) {
+      legendContainer.innerHTML = '';
+      items.forEach((item) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.dataset.id = item.id;
+        card.className =
+          'legend-card text-left w-full p-3.5 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-4 cursor-pointer';
+        card.style.borderColor = 'rgba(148, 163, 184, 0.14)';
+        card.style.backgroundColor = 'rgba(15, 20, 36, 0.65)';
+
+        card.innerHTML = `
+          <div class="flex items-start gap-3 min-w-0">
+            <span
+              class="mt-1 w-3 h-3 rounded-full shrink-0"
+              style="background-color: ${item.color}; box-shadow: 0 0 10px ${item.glow};"
+            ></span>
+            <div class="min-w-0">
+              <div class="text-sm font-medium text-slate-100 leading-snug">${item.label}</div>
+              <div class="text-xs text-slate-400 mt-0.5 leading-snug">${item.desc}</div>
+            </div>
+          </div>
+          <div class="text-right shrink-0 font-mono">
+            <div class="text-base font-semibold text-white">${item.pct.toFixed(1)}%</div>
+            <div class="text-[11px] text-slate-400">${item.count} entries</div>
+          </div>
+        `;
+
+        card.addEventListener('mouseenter', () => highlightSlice(item));
+        card.addEventListener('mouseleave', clearHighlight);
+        card.addEventListener('focus', () => highlightSlice(item));
+        card.addEventListener('blur', clearHighlight);
+        legendContainer.appendChild(card);
+      });
+    }
+
+    function renderMode(mode) {
+      if (mode === 'log') {
+        chartView.classList.add('hidden');
+        logView.classList.remove('hidden');
+        renderCustomEntriesList();
+        return;
+      }
+
+      logView.classList.add('hidden');
+      chartView.classList.remove('hidden');
+      recomputeDatasets();
+
+      currentMode = mode;
+      const ds = DATASETS[mode];
+
+      // Ensure filters exist for current items
+      ds.items.forEach((item) => ensureGlowFilter(`glow-${item.id}`, item.color));
+
+      modeTitle.textContent = ds.title;
+      modeRatio.textContent = ds.ratio;
+      if (ds.note) {
+        orbitalNote.innerHTML = ds.note;
+      }
+
+      const paths = chartGroup
+        .selectAll('path.slice-path')
+        .data(pie(ds.items), (d) => d.data.id);
+
+      paths.exit().remove();
+
+      const entered = paths
+        .enter()
+        .append('path')
+        .attr('class', 'slice-path')
+        .attr('fill', (d) => d.data.color)
+        .style('opacity', 0.94)
+        .style('filter', (d) => `url(#glow-${d.data.id})`)
+        .on('mouseenter', function (_event, d) {
+          highlightSlice(d.data);
+        })
+        .on('mouseleave', clearHighlight)
+        .each(function (d) {
+          this._current = d;
+        });
+
+      paths
+        .merge(entered)
+        .transition()
+        .duration(420)
+        .attrTween('d', function (d) {
+          const interpolate = d3.interpolate(this._current || d, d);
+          this._current = interpolate(1);
+          return (t) => arc(interpolate(t));
+        });
+
+      renderLegend(ds.items);
+      resetCenterReadout();
+    }
+
+    // Wire up Log Entry interactions
+    entrySummaryInput.addEventListener('input', () => {
+      const val = entrySummaryInput.value.trim();
+      if (val.length < 12) return;
+      const guess = classifySummary(val);
+      entryTierSelect.value = guess.tier;
+      entryThemeSelect.value = guess.theme;
+      entryPillarSelect.value = guess.pillar;
+    });
+
+    document.getElementById('btn-add-entry').addEventListener('click', () => {
+      const summary = entrySummaryInput.value.trim();
+      const title = entryTitleInput.value.trim() || `Entry #${TOTAL_ENTRIES + 2}`;
+      if (!summary) {
+        showStatus('Paste an entry summary first', true);
+        return;
+      }
+      customEntries.push({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        title,
+        summary,
+        tier: entryTierSelect.value,
+        theme: entryThemeSelect.value,
+        pillar: entryPillarSelect.value,
+        addedAt: new Date().toISOString(),
+      });
+      saveCustomEntries();
+      recomputeDatasets();
+      renderCustomEntriesList();
+      entryTitleInput.value = '';
+      entrySummaryInput.value = '';
+      showStatus(`Added! Total is now ${TOTAL_ENTRIES}`);
+    });
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(customEntries, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nahla-cosy-entries-backup.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showStatus('Exported JSON backup');
+    });
+
+    document.getElementById('input-import-json').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!Array.isArray(parsed)) throw new Error('Invalid format');
+          const valid = parsed.filter(
+            (item) => item && item.tier && item.theme && item.pillar
+          );
+          customEntries = valid;
+          saveCustomEntries();
+          recomputeDatasets();
+          renderCustomEntriesList();
+          showStatus(`Imported ${valid.length} entries`);
+        } catch (err) {
+          showStatus('Invalid JSON backup file', true);
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('btn-clear-entries').addEventListener('click', () => {
+      if (!customEntries.length) return;
+      customEntries = [];
+      saveCustomEntries();
+      recomputeDatasets();
+      renderCustomEntriesList();
+      showStatus('Cleared added entries');
+    });
+
+    // Wire up mode toggle buttons
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          b.classList.remove('tab-active');
+          b.classList.add('text-slate-400');
+        });
+        btn.classList.add('tab-active');
+        btn.classList.remove('text-slate-400');
+        renderMode(btn.dataset.mode);
+      });
+    });
+
+    // Initial render
+    window.onload = function () {
+      recomputeDatasets();
+      renderCustomEntriesList();
+      renderMode('tiers');
+    };
+  </script>
+</body>
+</html>
