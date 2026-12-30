@@ -35,6 +35,11 @@
   </script>
 
   <style>
+    /* Prevent horizontal shift when scrollbar appears/disappears between tabs */
+    html {
+      scrollbar-gutter: stable;
+    }
+
     /* Subtle starfield + atmospheric radial nebula matching The Pink Eclipse */
     body {
       background-color: #05060c;
@@ -114,79 +119,83 @@
     }
   </style>
 </head>
-<body class="font-sans antialiased relative flex items-center justify-center p-4 sm:p-8">
+<body class="font-sans antialiased relative flex flex-col items-center justify-start px-4 py-6 sm:px-8 sm:py-10">
   <div class="starfield" aria-hidden="true"></div>
 
   <!-- Main Container -->
   <main class="relative z-10 w-full max-w-5xl glass-panel rounded-3xl p-6 sm:p-10">
     <!-- Header -->
-    <header class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-slate-700/40">
-      <div>
-        <div class="flex items-center gap-2 mb-2">
-          <span class="inline-block w-2 h-2 rounded-full bg-pink-400 shadow-[0_0_10px_#f472b6]"></span>
-          <p class="font-mono text-xs tracking-[0.22em] uppercase text-cyan-300/80">
-            Telemetry // Entries #1–#86
+    <header class="flex flex-col gap-5 pb-6 border-b border-slate-700/40">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-pink-400 shadow-[0_0_10px_#f472b6]"></span>
+            <p class="font-mono text-xs tracking-[0.22em] uppercase text-cyan-300/80">
+              Telemetry // Entries #1–#86
+            </p>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-50">
+            Nahla-Cosy <span class="text-slate-400 font-light">Telemetric Profile</span>
+          </h1>
+          <p class="text-sm text-slate-400 mt-1">
+            <span id="header-count">85</span> main-spine entries (incl. #72a &amp; #72b separately) &middot; Excludes bundled side packs
           </p>
         </div>
-        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-50">
-          Nahla-Cosy <span class="text-slate-400 font-light">Telemetric Profile</span>
-        </h1>
-        <p class="text-sm text-slate-400 mt-1">
-          <span id="header-count">85</span> main-spine entries (incl. #72a &amp; #72b separately) &middot; Excludes bundled side packs
-        </p>
+
+        <!-- Primary Log Action Button -->
+        <button
+          id="btn-log"
+          class="tab-btn self-start sm:self-auto shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-medium text-cyan-300/90 bg-cyan-950/40 border border-cyan-500/30 hover:bg-cyan-900/40 hover:text-cyan-200 transition-all cursor-pointer"
+          data-mode="log"
+        >
+          + Log Entry
+        </button>
       </div>
 
-      <!-- View Switcher Pills -->
-      <div class="flex flex-wrap gap-2 bg-space-950/70 p-1.5 rounded-2xl border border-slate-800/80" role="tablist" aria-label="Chart View Mode">
+      <!-- Dedicated Single-Row View Switcher -->
+      <div class="flex items-center gap-1.5 overflow-x-auto bg-space-950/70 p-1.5 rounded-2xl border border-slate-800/80" role="tablist" aria-label="Chart View Mode">
         <button
           id="btn-tiers"
-          class="tab-btn tab-active px-3.5 py-2 rounded-xl text-xs font-medium border border-transparent transition-all"
+          class="tab-btn tab-active shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-medium border border-transparent transition-all cursor-pointer"
           data-mode="tiers"
         >
           4-Tier Breakdown
         </button>
         <button
           id="btn-binary"
-          class="tab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all"
+          class="tab-btn shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all cursor-pointer"
           data-mode="binary"
         >
           No vs. Any Heat
         </button>
         <button
           id="btn-core"
-          class="tab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all"
+          class="tab-btn shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all cursor-pointer"
           data-mode="core"
         >
           Core Explicit (Med+)
         </button>
         <button
           id="btn-themes"
-          class="tab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all"
+          class="tab-btn shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all cursor-pointer"
           data-mode="themes"
         >
           Main Themes
         </button>
         <button
           id="btn-nahlaism"
-          class="tab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all"
+          class="tab-btn shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all cursor-pointer"
           data-mode="nahlaism"
         >
           Nahla-ism
         </button>
-        <button
-          id="btn-log"
-          class="tab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-cyan-300/90 border border-cyan-500/20 hover:text-cyan-200 transition-all"
-          data-mode="log"
-        >
-          + Log Entry
-        </button>
       </div>
     </header>
 
-    <!-- Chart & Legend Grid -->
-    <section id="chart-view" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pt-8">
+    <!-- Chart & Legend Grid (top-aligned with stable height so the donut never jumps) -->
+    <section id="chart-view" class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-8 min-h-[460px]">
       <!-- Donut Chart Column -->
-      <div class="lg:col-span-6 flex flex-col items-center justify-center relative">
+      <div class="lg:col-span-6 flex flex-col items-center justify-start relative lg:pt-4">
         <div id="chart-wrapper" class="relative w-full max-w-[360px] aspect-square flex items-center justify-center">
           <!-- D3 SVG mounts here -->
           <div id="chart-container" class="w-full h-full"></div>
@@ -232,7 +241,7 @@
     </section>
 
     <!-- Log Entry / Backup Panel -->
-    <section id="log-view" class="hidden pt-8">
+    <section id="log-view" class="hidden pt-8 min-h-[460px]">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Input Form -->
         <div class="lg:col-span-7 flex flex-col gap-4 p-5 rounded-2xl bg-space-950/55 border border-slate-800/80">
@@ -1065,7 +1074,7 @@
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach((b) => {
           b.classList.remove('tab-active');
-          b.classList.add('text-slate-400');
+          if (b.id !== 'btn-log') b.classList.add('text-slate-400');
         });
         btn.classList.add('tab-active');
         btn.classList.remove('text-slate-400');
