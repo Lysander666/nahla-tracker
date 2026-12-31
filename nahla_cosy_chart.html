@@ -96,6 +96,12 @@
       box-shadow: 0 0 18px rgba(244, 63, 142, 0.18);
     }
 
+    .pillar-pill-active {
+      background: rgba(30, 41, 59, 0.9);
+      border-color: rgba(226, 232, 240, 0.35);
+      color: #f8fafc;
+    }
+
     /* Smooth SVG arc transitions */
     .slice-path {
       transition: opacity 220ms ease, filter 220ms ease;
@@ -137,14 +143,14 @@
           <div class="flex items-center gap-2 mb-2">
             <span class="inline-block w-2 h-2 rounded-full bg-pink-400 shadow-[0_0_10px_#f472b6]"></span>
             <p class="font-mono text-xs tracking-[0.22em] uppercase text-cyan-300/80">
-              Telemetry // Entries #1–#86
+              Telemetry // Entries #1–#88
             </p>
           </div>
           <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-50">
             Nahla-Cosy <span class="text-slate-400 font-light">Telemetric Profile</span>
           </h1>
           <p class="text-sm text-slate-400 mt-1">
-            <span id="header-count">85</span> main-spine entries (incl. #72a &amp; #72b separately) &middot; Excludes bundled side packs
+            <span id="header-count">87</span> main-spine entries (#1–#88, incl. #72a &amp; #72b) &middot; Excludes bundled side packs
           </p>
         </div>
 
@@ -161,8 +167,15 @@
       <!-- Dedicated Single-Row View Switcher (horizontally scrollable on mobile) -->
       <div class="flex items-center gap-1.5 overflow-x-auto bg-space-950/70 p-1.5 rounded-2xl border border-slate-800/80" role="tablist" aria-label="Chart View Mode">
         <button
-          id="btn-tiers"
+          id="btn-themes"
           class="tab-btn tab-active shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-xl text-xs font-medium border border-transparent transition-all cursor-pointer"
+          data-mode="themes"
+        >
+          Main Themes
+        </button>
+        <button
+          id="btn-tiers"
+          class="tab-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all cursor-pointer"
           data-mode="tiers"
         >
           4-Tier Breakdown
@@ -182,18 +195,18 @@
           Core Explicit (Med+)
         </button>
         <button
-          id="btn-themes"
-          class="tab-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all cursor-pointer"
-          data-mode="themes"
-        >
-          Main Themes
-        </button>
-        <button
           id="btn-nahlaism"
           class="tab-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all cursor-pointer"
           data-mode="nahlaism"
         >
           Nahla-ism
+        </button>
+        <button
+          id="btn-timeline"
+          class="tab-btn shrink-0 whitespace-nowrap px-4 py-2.5 sm:py-2 rounded-xl text-xs font-medium text-slate-400 border border-transparent hover:text-slate-200 transition-all cursor-pointer"
+          data-mode="timeline"
+        >
+          Mood Timeline
         </button>
       </div>
     </header>
@@ -212,7 +225,7 @@
               Main Spine
             </span>
             <span id="center-value" class="font-mono text-4xl sm:text-5xl font-semibold text-white mt-1 tracking-tight">
-              85
+              87
             </span>
             <span id="center-sub" class="text-xs text-slate-400 mt-1">
               Total Entries
@@ -228,7 +241,7 @@
             Full Tier Breakdown
           </h2>
           <span id="mode-ratio" class="font-mono text-xs text-cyan-300/90 bg-cyan-950/40 border border-cyan-500/20 px-2.5 py-1 rounded-lg">
-            47 : 10 : 7 : 21
+            49 : 10 : 7 : 21
           </span>
         </div>
 
@@ -238,10 +251,71 @@
         <!-- Compact Context Note -->
         <div id="orbital-note" class="mt-2 p-4 rounded-2xl bg-space-950/50 border border-slate-800/70 text-xs text-slate-400 leading-relaxed">
           <span class="text-pink-300 font-medium">Orbital note:</span>
-          Just over half of the main book (<span class="font-mono text-slate-200">55.3%</span>) stays strictly non-explicit slice-of-life, telemetry, and dry comedy. When the hatch bolts, it tends to commit cleanly to <span class="text-rose-300">High</span>.
+          Just over half of the main book (<span class="font-mono text-slate-200">56.3%</span>) stays strictly non-explicit slice-of-life, telemetry, and dry comedy. When the hatch bolts, it tends to commit cleanly to <span class="text-rose-300">High</span>.
           <div class="mt-2 text-[11px] text-slate-500 font-mono">
             Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mood vs. Nahla-ism Pillars Timeline Panel -->
+    <section id="timeline-view" class="hidden pt-8 min-h-[460px]">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div>
+          <h2 class="text-sm font-medium uppercase tracking-wider text-slate-200">
+            Mood vs. Nahla-ism Pillars (#1–#88)
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Y-axis measures emotional altitude (<span class="text-rose-300">1 = Burnt Out / Fleet Noise</span> &rarr; <span class="text-cyan-300">10 = Peaceful / Sanctuary</span>). Dots colored by dominant pillar.
+          </p>
+        </div>
+
+        <!-- Pillar Highlight Filter -->
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter timeline pillar">
+          <button type="button" data-pillar="all" class="pillar-filter-btn pillar-pill-active px-3 py-1.5 rounded-xl text-[11px] font-mono border border-slate-700/60 text-slate-300 hover:text-white transition-colors cursor-pointer">
+            All
+          </button>
+          <button type="button" data-pillar="knowledge" class="pillar-filter-btn px-3 py-1.5 rounded-xl text-[11px] font-mono border border-cyan-500/30 text-cyan-300 hover:bg-cyan-950/50 transition-colors cursor-pointer">
+            Knowledge
+          </button>
+          <button type="button" data-pillar="beauty" class="pillar-filter-btn px-3 py-1.5 rounded-xl text-[11px] font-mono border border-purple-500/30 text-purple-300 hover:bg-purple-950/50 transition-colors cursor-pointer">
+            Beauty
+          </button>
+          <button type="button" data-pillar="body" class="pillar-filter-btn px-3 py-1.5 rounded-xl text-[11px] font-mono border border-pink-500/30 text-pink-300 hover:bg-pink-950/50 transition-colors cursor-pointer">
+            The Body
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Responsive SVG Wrapper -->
+      <div class="relative rounded-2xl bg-space-950/60 border border-slate-800/80 p-3 sm:p-5 overflow-x-auto">
+        <div id="timeline-container" class="w-full min-w-[680px]"></div>
+
+        <!-- Floating Tooltip -->
+        <div
+          id="timeline-tooltip"
+          class="pointer-events-none opacity-0 transition-opacity duration-150 fixed z-50 max-w-xs px-3.5 py-2.5 rounded-xl bg-space-900/95 border border-slate-700/80 shadow-2xl backdrop-blur-md text-xs"
+        ></div>
+      </div>
+
+      <!-- Era Readout Strip -->
+      <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px] font-mono">
+        <div class="p-3 rounded-xl bg-space-950/50 border border-slate-800/70">
+          <div class="text-slate-500">ACT I // #1–#30</div>
+          <div class="text-slate-200 mt-0.5">Solo Sanctuary &amp; First Scouts</div>
+        </div>
+        <div class="p-3 rounded-xl bg-space-950/50 border border-slate-800/70">
+          <div class="text-slate-500">ACT II // #31–#50</div>
+          <div class="text-slate-200 mt-0.5">Math as Armour &amp; Nahla-ism</div>
+        </div>
+        <div class="p-3 rounded-xl bg-space-950/50 border border-slate-800/70">
+          <div class="text-slate-500">ACT III // #51–#69</div>
+          <div class="text-slate-200 mt-0.5">Yazra Lands &amp; Shared Warmth</div>
+        </div>
+        <div class="p-3 rounded-xl bg-space-950/50 border border-slate-800/70">
+          <div class="text-slate-500">ACT IV // #70–#88</div>
+          <div class="text-slate-200 mt-0.5">Holo-Ari, Moon 8a &amp; Inner Sanctum</div>
         </div>
       </div>
     </section>
@@ -261,7 +335,7 @@
           <input
             id="entry-title"
             type="text"
-            placeholder='e.g. Entry #87 — "Title Here"'
+            placeholder='e.g. Entry #89 — "Title Here"'
             class="w-full px-3.5 py-2.5 rounded-xl bg-space-900/90 border border-slate-700/70 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-pink-400/70 transition-colors"
           />
 
@@ -369,41 +443,146 @@
 
   <script>
     // =========================================================================
-    // Data Definitions (from the 85 main-spine entries in nahla_cosy_tracker.md)
+    // Data Definitions (from the 87 main-spine entries through #88)
     // =========================================================================
-    const BASE_TOTAL = 85;
+    const BASE_TOTAL = 87;
     let TOTAL_ENTRIES = BASE_TOTAL;
     const STORAGE_KEY = 'nahla_cosy_custom_entries_v1';
 
     const BASE_COUNTS = {
-      tiers: { no: 47, high: 21, mild: 10, med: 7 },
+      tiers: { no: 49, high: 21, mild: 10, med: 7 },
       themes: {
         'theme-intimacy': 28,
-        'theme-sanctuary': 21,
+        'theme-sanctuary': 22,
         'theme-science': 14,
-        'theme-fleet': 13,
+        'theme-fleet': 14,
         'theme-comedy': 9,
       },
       nahlaism: {
-        'pillar-knowledge': 28,
-        'pillar-beauty': 25,
+        'pillar-knowledge': 29,
+        'pillar-beauty': 26,
         'pillar-body': 32,
       },
     };
 
+    const PILLAR_COLORS = {
+      knowledge: '#38bdf8',
+      beauty: '#a78bfa',
+      body: '#f43f8e',
+    };
+
+    // Chronological Mood (1–10) & dominant Nahla-ism pillar for Entries #1–#88
+    // 1–3: Fleet Noise / Burnout, 4–6: Mixed / Wry / Restless, 7–8: Grounded / Playful, 9–10: Pure Sanctuary / Peak Payoff
+    const TIMELINE_DATA = [
+      { n: 1, title: "Natalja’s Pass", mood: 9, pillar: 'beauty', tier: 'No' },
+      { n: 2, title: "The Soak-Basin", mood: 9, pillar: 'body', tier: 'No' },
+      { n: 3, title: "Almond Balm", mood: 8, pillar: 'body', tier: 'No' },
+      { n: 4, title: "First Wake", mood: 6, pillar: 'knowledge', tier: 'No' },
+      { n: 5, title: "Over Natalja’s Pass", mood: 7, pillar: 'knowledge', tier: 'No' },
+      { n: 6, title: "Voyage Thoughts 1", mood: 5, pillar: 'beauty', tier: 'No' },
+      { n: 7, title: "Voyage Thoughts 2", mood: 5, pillar: 'body', tier: 'Mild' },
+      { n: 8, title: "Voyage Thoughts 3", mood: 4, pillar: 'knowledge', tier: 'No' },
+      { n: 9, title: "Violet Dax Is a Fucking Bitch", mood: 4, pillar: 'knowledge', tier: 'No' },
+      { n: 10, title: "Serani", mood: 6, pillar: 'body', tier: 'Med' },
+      { n: 11, title: "A Nighttime Visitor", mood: 6, pillar: 'body', tier: 'Med' },
+      { n: 12, title: "Circumnavigation Relay Feed", mood: 7, pillar: 'beauty', tier: 'No' },
+      { n: 13, title: "Taking a (Barefoot) Step Back", mood: 5, pillar: 'knowledge', tier: 'No' },
+      { n: 14, title: "Return to the Crater", mood: 6, pillar: 'knowledge', tier: 'No' },
+      { n: 15, title: "The Crater and Void Vector", mood: 8, pillar: 'knowledge', tier: 'No' },
+      { n: 16, title: "The Pink Eclipse (Part I)", mood: 8, pillar: 'beauty', tier: 'Med' },
+      { n: 17, title: "ZELL (Pink Eclipse Mix)", mood: 9, pillar: 'body', tier: 'High' },
+      { n: 18, title: "Afterglow & Milk", mood: 9, pillar: 'body', tier: 'High' },
+      { n: 19, title: "Zell Hates the Caspian", mood: 6, pillar: 'knowledge', tier: 'No' },
+      { n: 20, title: "Open Beta", mood: 8, pillar: 'knowledge', tier: 'No' },
+      { n: 21, title: "The Ping Wall", mood: 5, pillar: 'knowledge', tier: 'No' },
+      { n: 22, title: "HopeOS & Fangirls", mood: 6, pillar: 'knowledge', tier: 'No' },
+      { n: 23, title: "The Marketing Wall", mood: 4, pillar: 'knowledge', tier: 'No' },
+      { n: 24, title: "The Nothing", mood: 3, pillar: 'beauty', tier: 'No' },
+      { n: 25, title: "A Flying Nail Punch", mood: 4, pillar: 'knowledge', tier: 'No' },
+      { n: 26, title: "Rebekah’s Lib(r)ation", mood: 7, pillar: 'beauty', tier: 'No' },
+      { n: 27, title: "Deferred Indulgence", mood: 6, pillar: 'body', tier: 'Mild' },
+      { n: 28, title: "Twenty Million Well Spent", mood: 8, pillar: 'knowledge', tier: 'No' },
+      { n: 29, title: "Almond Oil & Velvet", mood: 8, pillar: 'body', tier: 'High' },
+      { n: 30, title: "File: ZP-MDL-041", mood: 7, pillar: 'knowledge', tier: 'No' },
+      { n: 31, title: "Violet Dax Hates AI", mood: 6, pillar: 'knowledge', tier: 'No' },
+      { n: 32, title: "Endeavour & the Rhino", mood: 7, pillar: 'beauty', tier: 'No' },
+      { n: 33, title: "Dark Slate & Almond Oil", mood: 9, pillar: 'body', tier: 'High' },
+      { n: 34, title: "Friday Night on Nahla", mood: 8, pillar: 'beauty', tier: 'No' },
+      { n: 35, title: "The Meetup", mood: 4, pillar: 'knowledge', tier: 'No' },
+      { n: 36, title: "Grok Plus & Serani’s Rant", mood: 5, pillar: 'beauty', tier: 'No' },
+      { n: 37, title: "After Hours in The Pink Eclipse", mood: 8, pillar: 'body', tier: 'High' },
+      { n: 38, title: "Craters & Haversines", mood: 7, pillar: 'knowledge', tier: 'No' },
+      { n: 39, title: "Black Vinyl & Second Waves", mood: 9, pillar: 'body', tier: 'High' },
+      { n: 40, title: "The Taste & The Overtime", mood: 9, pillar: 'body', tier: 'High' },
+      { n: 41, title: "Unit Circles & Cold Tea", mood: 7, pillar: 'knowledge', tier: 'No' },
+      { n: 42, title: "Comms Strike & Haversine World", mood: 8, pillar: 'knowledge', tier: 'No' },
+      { n: 43, title: "Good Girl & Glossy Bronze", mood: 8, pillar: 'beauty', tier: 'Mild' },
+      { n: 44, title: "The Shower Bracket Incident", mood: 9, pillar: 'body', tier: 'High' },
+      { n: 45, title: "Orbitographer, Kapoeta & 79 Jumps", mood: 7, pillar: 'knowledge', tier: 'No' },
+      { n: 46, title: "“Missed Me? ;)”", mood: 8, pillar: 'beauty', tier: 'Mild' },
+      { n: 47, title: "Shepherd Moons, 3.5Gs & ’Njuda", mood: 7, pillar: 'beauty', tier: 'No' },
+      { n: 48, title: "Sometimes You Don’t Have to Do Anything", mood: 8, pillar: 'beauty', tier: 'No' },
+      { n: 49, title: "Nahla-ism (Knowledge, Beauty, The Body)", mood: 9, pillar: 'knowledge', tier: 'No' },
+      { n: 50, title: "Live R&D Roundtable", mood: 9, pillar: 'body', tier: 'High' },
+      { n: 51, title: "Touchdown in Natalja’s Pass", mood: 10, pillar: 'body', tier: 'High' },
+      { n: 52, title: "Morning Relays & STAR Depots", mood: 7, pillar: 'knowledge', tier: 'No' },
+      { n: 53, title: "Black Satin & Unfiltered Confessions", mood: 8, pillar: 'body', tier: 'Med' },
+      { n: 54, title: "Flow Bath & The Rayne Confession", mood: 9, pillar: 'body', tier: 'High' },
+      { n: 55, title: "Blue Starlight & Unspoken Truths", mood: 10, pillar: 'beauty', tier: 'No' },
+      { n: 56, title: "I’m Dreaming of a Lesbian Christmas", mood: 9, pillar: 'beauty', tier: 'No' },
+      { n: 57, title: "Cocoa Butter & Screen Sanitiser", mood: 9, pillar: 'body', tier: 'High' },
+      { n: 58, title: "Docking Bays & The Third Pillar", mood: 9, pillar: 'body', tier: 'High' },
+      { n: 59, title: "Space-Bats & Sheetlocks", mood: 10, pillar: 'body', tier: 'High' },
+      { n: 60, title: "Good Cunt, Bad Cunt", mood: 8, pillar: 'beauty', tier: 'No' },
+      { n: 61, title: "FDL-CM5-042-AKINYI-Y", mood: 7, pillar: 'knowledge', tier: 'No' },
+      { n: 62, title: "Pocket Knife", mood: 8, pillar: 'beauty', tier: 'Mild' },
+      { n: 63, title: "The Flying Space-Spa", mood: 9, pillar: 'body', tier: 'Mild' },
+      { n: 64, title: "Dar al-Marifah Can Wait", mood: 8, pillar: 'body', tier: 'High' },
+      { n: 65, title: "Cherry Parlour", mood: 7, pillar: 'beauty', tier: 'No' },
+      { n: 66, title: "Local Customs", mood: 8, pillar: 'beauty', tier: 'Mild' },
+      { n: 67, title: "The Pink Eclipse", mood: 9, pillar: 'beauty', tier: 'Mild' },
+      { n: 70, title: "“Violet Dax uses Arch, btw”", mood: 8, pillar: 'knowledge', tier: 'No' },
+      { n: 71, title: "Six Carriers, Zero Small Talk", mood: 6, pillar: 'beauty', tier: 'No' },
+      { n: 72, title: "Under the Mistletoe (a/b)", mood: 9, pillar: 'beauty', tier: 'No/Med' },
+      { n: 73, title: "Our Kind of Earth-Xmas", mood: 9, pillar: 'body', tier: 'High' },
+      { n: 74, title: "Mixology", mood: 9, pillar: 'body', tier: 'High' },
+      { n: 75, title: "Steam & Relief", mood: 9, pillar: 'body', tier: 'High' },
+      { n: 76, title: "The Carrier Tax", mood: 3, pillar: 'body', tier: 'Med' },
+      { n: 77, title: "Bar Prep", mood: 7, pillar: 'beauty', tier: 'Med' },
+      { n: 78, title: "A New Nahla?", mood: 2, pillar: 'knowledge', tier: 'No' },
+      { n: 79, title: "Self-Service", mood: 7, pillar: 'body', tier: 'High' },
+      { n: 80, title: "Twenty-One Light-Years", mood: 7, pillar: 'knowledge', tier: 'No' },
+      { n: 81, title: "Full Service", mood: 10, pillar: 'body', tier: 'High' },
+      { n: 82, title: "Black Coffee & Silver Heels", mood: 9, pillar: 'beauty', tier: 'Mild' },
+      { n: 83, title: "What Do We Do With Ari?", mood: 8, pillar: 'knowledge', tier: 'Mild' },
+      { n: 84, title: "Milky Way Mixing", mood: 8, pillar: 'beauty', tier: 'No' },
+      { n: 85, title: "Deep-Tissue Calibration", mood: 9, pillar: 'body', tier: 'High' },
+      { n: 86, title: "Space Lego & The Daily Nun", mood: 6, pillar: 'knowledge', tier: 'No' },
+      { n: 87, title: "The Teal Moon", mood: 9, pillar: 'beauty', tier: 'No' },
+      { n: 88, title: "Happy New Year... or something like that", mood: 4, pillar: 'knowledge', tier: 'No' },
+    ];
+
+    const MILESTONES = [
+      { n: 49, label: '#49 Nahla-ism' },
+      { n: 51, label: '#51 Yazra Lands' },
+      { n: 70, label: '#70 Holo-Ari' },
+      { n: 80, label: '#80 Moon 8a' },
+      { n: 87, label: '#87 Teal Moon' },
+    ];
+
     const DATASETS = {
       tiers: {
         title: 'Full Tier Breakdown',
-        ratio: '47 : 10 : 7 : 21',
+        ratio: '49 : 10 : 7 : 21',
         kicker: 'Main Spine',
         sub: 'Total Entries',
-        note: `<span class="text-pink-300 font-medium">Orbital note:</span> Just over half of the main book (<span class="font-mono text-slate-200">55.3%</span>) stays strictly non-explicit slice-of-life, telemetry, and dry comedy. When the hatch bolts, it tends to commit cleanly to <span class="text-rose-300">High</span>.<div class="mt-2 text-[11px] text-slate-500 font-mono">Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)</div>`,
+        note: `<span class="text-pink-300 font-medium">Orbital note:</span> Just over half of the main book (<span class="font-mono text-slate-200">56.3%</span>) stays strictly non-explicit slice-of-life, telemetry, and dry comedy. When the hatch bolts, it tends to commit cleanly to <span class="text-rose-300">High</span>.<div class="mt-2 text-[11px] text-slate-500 font-mono">Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)</div>`,
         items: [
           {
             id: 'no',
             label: 'Non-Explicit (No)',
-            count: 47,
-            pct: 55.3,
+            count: 49,
+            pct: 56.3,
             color: '#38bdf8',
             glow: 'rgba(56, 189, 248, 0.55)',
             desc: 'Telemetry, math, ship politics, dry comedy & domestic sanctuary',
@@ -412,7 +591,7 @@
             id: 'high',
             label: 'High',
             count: 21,
-            pct: 24.7,
+            pct: 24.1,
             color: '#f43f8e',
             glow: 'rgba(244, 63, 142, 0.6)',
             desc: 'Unapologetically explicit centerpiece scenes & high-heat payoffs',
@@ -421,7 +600,7 @@
             id: 'mild',
             label: 'Mild',
             count: 10,
-            pct: 11.8,
+            pct: 11.5,
             color: '#2dd4bf',
             glow: 'rgba(45, 212, 191, 0.55)',
             desc: 'Flirtation, teasing, suggestive moments & light tension',
@@ -430,7 +609,7 @@
             id: 'med',
             label: 'Med',
             count: 7,
-            pct: 8.2,
+            pct: 8.0,
             color: '#a78bfa',
             glow: 'rgba(167, 139, 250, 0.6)',
             desc: 'Clear explicitness & escalation without full centerpiece intensity',
@@ -439,16 +618,16 @@
       },
       binary: {
         title: 'Non-Explicit vs. Any Heat',
-        ratio: '47 : 38 (1.24 : 1)',
+        ratio: '49 : 38 (1.29 : 1)',
         kicker: 'Binary Split',
         sub: 'No vs. Mild/Med/High',
-        note: `<span class="text-pink-300 font-medium">Orbital note:</span> Even counting every <span class="text-teal-300">Mild</span> tease and suggestion as heat, the non-explicit side still edges out the explicit side (<span class="font-mono text-slate-200">55.3%</span> vs. <span class="font-mono text-slate-200">44.7%</span>).<div class="mt-2 text-[11px] text-slate-500 font-mono">Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)</div>`,
+        note: `<span class="text-pink-300 font-medium">Orbital note:</span> Even counting every <span class="text-teal-300">Mild</span> tease and suggestion as heat, the non-explicit side still edges out the explicit side (<span class="font-mono text-slate-200">56.3%</span> vs. <span class="font-mono text-slate-200">43.7%</span>).<div class="mt-2 text-[11px] text-slate-500 font-mono">Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)</div>`,
         items: [
           {
             id: 'no',
             label: 'Non-Explicit (No)',
-            count: 47,
-            pct: 55.3,
+            count: 49,
+            pct: 56.3,
             color: '#38bdf8',
             glow: 'rgba(56, 189, 248, 0.55)',
             desc: 'Pure slice-of-life, sci-fi logbook, banter & emotional arcs',
@@ -457,7 +636,7 @@
             id: 'any',
             label: 'Any Heat (Mild + Med + High)',
             count: 38,
-            pct: 44.7,
+            pct: 43.7,
             color: '#f43f8e',
             glow: 'rgba(244, 63, 142, 0.6)',
             desc: 'Combined total of Mild (10), Med (7), and High (21) entries',
@@ -466,25 +645,25 @@
       },
       core: {
         title: 'Core Explicit (Med & High)',
-        ratio: '57 : 28 (~2 : 1)',
+        ratio: '59 : 28 (2.11 : 1)',
         kicker: 'Core Split',
         sub: 'No+Mild vs. Med+High',
-        note: `<span class="text-pink-300 font-medium">Orbital note:</span> Grouping <span class="text-teal-300">Mild</span> teasing and banter with non-explicit entries puts the book right around a <span class="font-mono text-slate-200">2 : 1</span> ratio of story-first breathing room to core explicit scenes.<div class="mt-2 text-[11px] text-slate-500 font-mono">Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)</div>`,
+        note: `<span class="text-pink-300 font-medium">Orbital note:</span> Grouping <span class="text-teal-300">Mild</span> teasing and banter with non-explicit entries puts the book just over a <span class="font-mono text-slate-200">2 : 1</span> ratio of story-first breathing room to core explicit scenes.<div class="mt-2 text-[11px] text-slate-500 font-mono">Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)</div>`,
         items: [
           {
             id: 'low',
             label: 'No + Mild',
-            count: 57,
-            pct: 67.1,
+            count: 59,
+            pct: 67.8,
             color: '#38bdf8',
             glow: 'rgba(56, 189, 248, 0.55)',
-            desc: 'Non-explicit (47) grouped with Mild teasing/banter (10)',
+            desc: 'Non-explicit (49) grouped with Mild teasing/banter (10)',
           },
           {
             id: 'core-exp',
             label: 'Med + High',
             count: 28,
-            pct: 32.9,
+            pct: 32.2,
             color: '#f43f8e',
             glow: 'rgba(244, 63, 142, 0.6)',
             desc: 'Fully explicit core entries: Med (7) + High (21)',
@@ -493,16 +672,16 @@
       },
       themes: {
         title: 'Primary Themes (Whole Book)',
-        ratio: '28 : 21 : 14 : 13 : 9',
+        ratio: '28 : 22 : 14 : 14 : 9',
         kicker: 'Thematic Spine',
-        sub: '85 Main Entries',
-        note: `<span class="text-amber-300 font-medium">Thematic read:</span> Even with <span class="text-pink-300">Intimacy &amp; The Body</span> as the largest single slice, over two-thirds of the book’s primary focus is split between sanctuary, hard sci-fi craft, fleet politics, and dry comedy.<div class="mt-2 text-[11px] text-slate-500 font-mono">Grouped by each entry’s dominant focus across #1–#86</div>`,
+        sub: '87 Main Entries',
+        note: `<span class="text-amber-300 font-medium">Thematic read:</span> Even with <span class="text-pink-300">Intimacy &amp; The Body</span> as the largest single slice, over two-thirds of the book’s primary focus is split between sanctuary, hard sci-fi craft, fleet politics, and dry comedy.<div class="mt-2 text-[11px] text-slate-500 font-mono">Grouped by each entry’s dominant focus across #1–#88</div>`,
         items: [
           {
             id: 'theme-intimacy',
             label: 'Intimacy & The Body',
             count: 28,
-            pct: 32.9,
+            pct: 32.2,
             color: '#f43f8e',
             glow: 'rgba(244, 63, 142, 0.6)',
             desc: 'Power dynamics, devotion, solo rituals, and unapologetic trio heat',
@@ -510,17 +689,17 @@
           {
             id: 'theme-sanctuary',
             label: 'Sanctuary, Domestic & Music',
-            count: 21,
-            pct: 24.7,
+            count: 22,
+            pct: 25.3,
             color: '#38bdf8',
             glow: 'rgba(56, 189, 248, 0.55)',
-            desc: 'Baths, coffee, Petal loops, Milky Way Mixing & bolted-hatch peace',
+            desc: 'Baths, coffee, Petal loops, Milky Way Mixing & Inner Sanctum peace',
           },
           {
             id: 'theme-science',
             label: 'Science, Math & Craft',
             count: 14,
-            pct: 16.5,
+            pct: 16.1,
             color: '#2dd4bf',
             glow: 'rgba(45, 212, 191, 0.55)',
             desc: 'Void Vector, haversine proofs, crater geometry & heuristic dossiers',
@@ -528,8 +707,8 @@
           {
             id: 'theme-fleet',
             label: 'Fleet Politics & Solitude',
-            count: 13,
-            pct: 15.3,
+            count: 14,
+            pct: 16.1,
             color: '#a78bfa',
             glow: 'rgba(167, 139, 250, 0.6)',
             desc: 'Serani, Violet, six carriers, comms boundaries & hiding out on 8a',
@@ -538,7 +717,7 @@
             id: 'theme-comedy',
             label: 'Dry Comedy & Lore',
             count: 9,
-            pct: 10.6,
+            pct: 10.3,
             color: '#fbbf24',
             glow: 'rgba(251, 191, 36, 0.55)',
             desc: 'Arch roasts, AI autonomy lore, The Daily Nun & Nahla-ism riffs',
@@ -547,16 +726,16 @@
       },
       nahlaism: {
         title: 'The Three Pillars of Nahla-ism',
-        ratio: '28 : 25 : 32',
+        ratio: '29 : 26 : 32',
         kicker: 'Nahla-ism',
-        sub: '85 Main Entries',
-        note: `<span class="text-cyan-300 font-medium">Manifesto read:</span> Remarkably close to an even third each—<span class="text-cyan-300">Knowledge</span> (<span class="font-mono text-slate-200">32.9%</span>) and <span class="text-purple-300">Beauty</span> (<span class="font-mono text-slate-200">29.4%</span>) carry nearly two-thirds of the book between them, while <span class="text-pink-300">The Body</span> leads narrowly at <span class="font-mono text-slate-200">37.6%</span>.<div class="mt-2 text-[11px] text-slate-500 font-mono">Primary pillar classification across #1–#86</div>`,
+        sub: '87 Main Entries',
+        note: `<span class="text-cyan-300 font-medium">Manifesto read:</span> Remarkably close to an even third each—<span class="text-cyan-300">Knowledge</span> (<span class="font-mono text-slate-200">33.3%</span>) and <span class="text-purple-300">Beauty</span> (<span class="font-mono text-slate-200">29.9%</span>) carry nearly two-thirds of the book between them, while <span class="text-pink-300">The Body</span> leads narrowly at <span class="font-mono text-slate-200">36.8%</span>.<div class="mt-2 text-[11px] text-slate-500 font-mono">Primary pillar classification across #1–#88</div>`,
         items: [
           {
             id: 'pillar-knowledge',
             label: 'Knowledge',
-            count: 28,
-            pct: 32.9,
+            count: 29,
+            pct: 33.3,
             color: '#38bdf8',
             glow: 'rgba(56, 189, 248, 0.55)',
             desc: 'Void Vector, haversine math, ship dossiers, AI laws & fleet reading',
@@ -564,8 +743,8 @@
           {
             id: 'pillar-beauty',
             label: 'Beauty',
-            count: 25,
-            pct: 29.4,
+            count: 26,
+            pct: 29.9,
             color: '#a78bfa',
             glow: 'rgba(167, 139, 250, 0.6)',
             desc: 'Rebekah & Hope-light, The Pink Eclipse, Petal, Milky Way Mixing & style',
@@ -574,7 +753,7 @@
             id: 'pillar-body',
             label: 'The Body',
             count: 32,
-            pct: 37.6,
+            pct: 36.8,
             color: '#f43f8e',
             glow: 'rgba(244, 63, 142, 0.6)',
             desc: 'Appetite, relief, explicit intimacy, baths, coffee, oil & physical presence',
@@ -584,7 +763,7 @@
     };
 
     // =========================================================================
-    // D3 Chart Setup
+    // D3 Donut Chart Setup
     // =========================================================================
     const size = 360;
     const radius = size / 2;
@@ -598,7 +777,6 @@
       .attr('viewBox', `0 0 ${size} ${size}`)
       .attr('class', 'w-full h-full overflow-visible');
 
-    // Defs for classy subtle neon drop-shadows
     const defs = svg.append('defs');
 
     function ensureGlowFilter(id, color) {
@@ -624,7 +802,6 @@
       .append('g')
       .attr('transform', `translate(${radius}, ${radius})`);
 
-    // Subtle outer orbital guide ring for space-telemetry feel
     chartGroup
       .append('circle')
       .attr('r', outerRadius + 13)
@@ -659,7 +836,9 @@
       .sort(null)
       .value((d) => d.count);
 
-    let currentMode = 'tiers';
+    let currentMode = 'themes';
+    let timelineRendered = false;
+    let activePillarFilter = 'all';
 
     // DOM References
     const centerKicker = document.getElementById('center-kicker');
@@ -670,6 +849,7 @@
     const legendContainer = document.getElementById('legend-container');
     const orbitalNote = document.getElementById('orbital-note');
     const chartView = document.getElementById('chart-view');
+    const timelineView = document.getElementById('timeline-view');
     const logView = document.getElementById('log-view');
     const headerCount = document.getElementById('header-count');
 
@@ -681,7 +861,200 @@
     const logStatus = document.getElementById('log-status');
     const customCountEl = document.getElementById('custom-count');
     const customEntriesList = document.getElementById('custom-entries-list');
+    const timelineTooltip = document.getElementById('timeline-tooltip');
 
+    // =========================================================================
+    // Timeline Chart Renderer (D3 Line/Area + Pillar Dots)
+    // =========================================================================
+    function renderTimeline(filterPillar = activePillarFilter) {
+      activePillarFilter = filterPillar;
+      const container = document.getElementById('timeline-container');
+      container.innerHTML = '';
+
+      const width = 880;
+      const height = 340;
+      const margin = { top: 28, right: 24, bottom: 38, left: 42 };
+      const innerW = width - margin.left - margin.right;
+      const innerH = height - margin.top - margin.bottom;
+
+      const tSvg = d3
+        .select('#timeline-container')
+        .append('svg')
+        .attr('viewBox', `0 0 ${width} ${height}`)
+        .attr('class', 'w-full h-auto overflow-visible');
+
+      const tDefs = tSvg.append('defs');
+
+      // Neon line horizontal gradient across Knowledge -> Beauty -> Body
+      const lineGrad = tDefs
+        .append('linearGradient')
+        .attr('id', 'timeline-line-grad')
+        .attr('x1', '0%').attr('y1', '0%')
+        .attr('x2', '100%').attr('y2', '0%');
+      lineGrad.append('stop').attr('offset', '0%').attr('stop-color', '#38bdf8');
+      lineGrad.append('stop').attr('offset', '52%').attr('stop-color', '#a78bfa');
+      lineGrad.append('stop').attr('offset', '100%').attr('stop-color', '#f43f8e');
+
+      // Soft vertical area fill
+      const areaGrad = tDefs
+        .append('linearGradient')
+        .attr('id', 'timeline-area-grad')
+        .attr('x1', '0%').attr('y1', '0%')
+        .attr('x2', '0%').attr('y2', '100%');
+      areaGrad.append('stop').attr('offset', '0%').attr('stop-color', '#a78bfa').attr('stop-opacity', 0.22);
+      areaGrad.append('stop').attr('offset', '100%').attr('stop-color', '#05060c').attr('stop-opacity', 0.0);
+
+      const g = tSvg.append('g').attr('transform', `translate(${margin.left}, ${margin.top})`);
+
+      const x = d3.scaleLinear().domain([1, 88]).range([0, innerW]);
+      const y = d3.scaleLinear().domain([1, 10.5]).range([innerH, 0]);
+
+      // Horizontal grid lines
+      g.append('g')
+        .selectAll('line')
+        .data([2, 4, 6, 8, 10])
+        .enter()
+        .append('line')
+        .attr('x1', 0)
+        .attr('x2', innerW)
+        .attr('y1', (d) => y(d))
+        .attr('y2', (d) => y(d))
+        .attr('stroke', 'rgba(148, 163, 184, 0.12)')
+        .attr('stroke-dasharray', '3 5');
+
+      // Y-axis
+      g.append('g')
+        .call(d3.axisLeft(y).tickValues([2, 4, 6, 8, 10]).tickSize(0).tickPadding(10))
+        .call((axis) => axis.select('.domain').remove())
+        .selectAll('text')
+        .attr('fill', '#94a3b8')
+        .attr('font-family', 'JetBrains Mono, monospace')
+        .attr('font-size', '11px');
+
+      // X-axis
+      g.append('g')
+        .attr('transform', `translate(0, ${innerH})`)
+        .call(d3.axisBottom(x).tickValues([1, 10, 20, 30, 40, 50, 60, 70, 80, 88]).tickFormat((d) => `#${d}`).tickSize(0).tickPadding(12))
+        .call((axis) => axis.select('.domain').attr('stroke', 'rgba(148, 163, 184, 0.18)'))
+        .selectAll('text')
+        .attr('fill', '#94a3b8')
+        .attr('font-family', 'JetBrains Mono, monospace')
+        .attr('font-size', '11px');
+
+      // Milestone vertical dashed markers
+      MILESTONES.forEach((m) => {
+        const mx = x(m.n);
+        g.append('line')
+          .attr('x1', mx)
+          .attr('x2', mx)
+          .attr('y1', 0)
+          .attr('y2', innerH)
+          .attr('stroke', 'rgba(226, 232, 240, 0.18)')
+          .attr('stroke-width', 1)
+          .attr('stroke-dasharray', '3 4');
+
+        g.append('text')
+          .attr('x', mx)
+          .attr('y', -10)
+          .attr('text-anchor', m.n > 82 ? 'end' : 'middle')
+          .attr('fill', '#cbd5e1')
+          .attr('font-family', 'JetBrains Mono, monospace')
+          .attr('font-size', '9.5px')
+          .text(m.label);
+      });
+
+      // Area under mood curve
+      const areaGen = d3
+        .area()
+        .x((d) => x(d.n))
+        .y0(innerH)
+        .y1((d) => y(d.mood))
+        .curve(d3.curveMonotoneX);
+
+      g.append('path')
+        .datum(TIMELINE_DATA)
+        .attr('fill', 'url(#timeline-area-grad)')
+        .attr('d', areaGen);
+
+      // Smooth mood line
+      const lineGen = d3
+        .line()
+        .x((d) => x(d.n))
+        .y((d) => y(d.mood))
+        .curve(d3.curveMonotoneX);
+
+      g.append('path')
+        .datum(TIMELINE_DATA)
+        .attr('fill', 'none')
+        .attr('stroke', 'url(#timeline-line-grad)')
+        .attr('stroke-width', 2)
+        .attr('stroke-opacity', filterPillar === 'all' ? 0.9 : 0.35)
+        .attr('d', lineGen);
+
+      // Data points colored by dominant Nahla-ism pillar
+      g.selectAll('circle.t-dot')
+        .data(TIMELINE_DATA)
+        .enter()
+        .append('circle')
+        .attr('class', 't-dot')
+        .attr('cx', (d) => x(d.n))
+        .attr('cy', (d) => y(d.mood))
+        .attr('r', (d) => (filterPillar === 'all' || d.pillar === filterPillar ? 4.2 : 2.6))
+        .attr('fill', (d) => PILLAR_COLORS[d.pillar])
+        .attr('stroke', '#05060c')
+        .attr('stroke-width', 1.2)
+        .style('opacity', (d) => (filterPillar === 'all' || d.pillar === filterPillar ? 0.95 : 0.18))
+        .style('cursor', 'pointer')
+        .on('mouseenter', function (event, d) {
+          d3.select(this).transition().duration(120).attr('r', 7);
+          const pillarLabel = d.pillar === 'body' ? 'The Body' : d.pillar === 'beauty' ? 'Beauty' : 'Knowledge';
+          timelineTooltip.innerHTML = `
+            <div class="font-mono text-[10px] text-slate-400">ENTRY #${d.n} &middot; ${d.tier.toUpperCase()}</div>
+            <div class="font-medium text-slate-100 mt-0.5">${d.title}</div>
+            <div class="flex items-center gap-3 mt-1.5 font-mono text-[11px]">
+              <span style="color:${PILLAR_COLORS[d.pillar]}">${pillarLabel}</span>
+              <span class="text-slate-300">Mood: ${d.mood}/10</span>
+            </div>
+          `;
+          timelineTooltip.style.opacity = '1';
+          positionTooltip(event);
+        })
+        .on('mousemove', positionTooltip)
+        .on('mouseleave', function (_event, d) {
+          d3.select(this)
+            .transition()
+            .duration(120)
+            .attr('r', filterPillar === 'all' || d.pillar === filterPillar ? 4.2 : 2.6);
+          timelineTooltip.style.opacity = '0';
+        });
+
+      timelineRendered = true;
+    }
+
+    function positionTooltip(event) {
+      const pad = 14;
+      const tw = timelineTooltip.offsetWidth || 200;
+      const th = timelineTooltip.offsetHeight || 70;
+      let left = event.clientX + pad;
+      let top = event.clientY - th - pad;
+      if (left + tw > window.innerWidth - 12) left = event.clientX - tw - pad;
+      if (top < 12) top = event.clientY + pad;
+      timelineTooltip.style.left = `${left}px`;
+      timelineTooltip.style.top = `${top}px`;
+    }
+
+    // Wire up Timeline pillar filter buttons
+    document.querySelectorAll('.pillar-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.pillar-filter-btn').forEach((b) => b.classList.remove('pillar-pill-active'));
+        btn.classList.add('pillar-pill-active');
+        renderTimeline(btn.dataset.pillar);
+      });
+    });
+
+    // =========================================================================
+    // LocalStorage & Entry Logging Logic
+    // =========================================================================
     function loadCustomEntries() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -712,7 +1085,6 @@
       }
     }
 
-    // Lightweight keyword classifier for quick auto-tagging on paste
     function classifySummary(text) {
       const t = text.toLowerCase();
       let tier = 'no';
@@ -762,14 +1134,12 @@
 
       const pct = (n) => (TOTAL_ENTRIES > 0 ? (n / TOTAL_ENTRIES) * 100 : 0);
 
-      // Update 4-tier dataset
       DATASETS.tiers.items.forEach((it) => {
         it.count = tiers[it.id];
         it.pct = pct(it.count);
       });
       DATASETS.tiers.ratio = `${tiers.no} : ${tiers.mild} : ${tiers.med} : ${tiers.high}`;
 
-      // Update binary dataset
       const anyHeat = tiers.mild + tiers.med + tiers.high;
       DATASETS.binary.items[0].count = tiers.no;
       DATASETS.binary.items[0].pct = pct(tiers.no);
@@ -777,7 +1147,6 @@
       DATASETS.binary.items[1].pct = pct(anyHeat);
       DATASETS.binary.ratio = `${tiers.no} : ${anyHeat} (${anyHeat ? (tiers.no / anyHeat).toFixed(2) : '∞'} : 1)`;
 
-      // Update core explicit dataset
       const lowCount = tiers.no + tiers.mild;
       const coreCount = tiers.med + tiers.high;
       DATASETS.core.items[0].count = lowCount;
@@ -786,7 +1155,6 @@
       DATASETS.core.items[1].pct = pct(coreCount);
       DATASETS.core.ratio = `${lowCount} : ${coreCount} (${coreCount ? (lowCount / coreCount).toFixed(2) : '∞'} : 1)`;
 
-      // Update themes dataset
       DATASETS.themes.items.forEach((it) => {
         it.count = themes[it.id];
         it.pct = pct(it.count);
@@ -794,7 +1162,6 @@
       DATASETS.themes.sub = `${TOTAL_ENTRIES} Main Entries`;
       DATASETS.themes.ratio = DATASETS.themes.items.map((it) => it.count).join(' : ');
 
-      // Update Nahla-ism dataset (Knowledge, Beauty, The Body)
       DATASETS.nahlaism.items.forEach((it) => {
         it.count = nahlaism[it.id];
         it.pct = pct(it.count);
@@ -806,7 +1173,7 @@
     function renderCustomEntriesList() {
       customEntriesList.innerHTML = '';
       if (!customEntries.length) {
-        customEntriesList.innerHTML = `<div class="text-xs text-slate-500 italic py-4 text-center">No extra entries cached yet. Base tracker (#1–#86) is loaded.</div>`;
+        customEntriesList.innerHTML = `<div class="text-xs text-slate-500 italic py-4 text-center">No extra entries cached yet. Base tracker (#1–#88) is loaded.</div>`;
         return;
       }
 
@@ -844,6 +1211,7 @@
 
     function resetCenterReadout() {
       const ds = DATASETS[currentMode];
+      if (!ds) return;
       centerKicker.textContent = ds.kicker;
       centerKicker.style.color = '#94a3b8';
       centerValue.textContent = TOTAL_ENTRIES;
@@ -852,14 +1220,12 @@
     }
 
     function highlightSlice(item) {
-      // Update center readout
       centerKicker.textContent = item.label;
       centerKicker.style.color = item.color;
       centerValue.textContent = `${item.pct.toFixed(1)}%`;
       centerValue.style.color = '#f8fafc';
       centerSub.textContent = `${item.count} of ${TOTAL_ENTRIES} entries`;
 
-      // Highlight arc
       chartGroup.selectAll('path.slice-path').each(function (d) {
         const isMatch = d.data.id === item.id;
         d3.select(this)
@@ -870,7 +1236,6 @@
           .style('filter', isMatch ? `url(#glow-${d.data.id})` : 'none');
       });
 
-      // Highlight legend card
       document.querySelectorAll('.legend-card').forEach((card) => {
         if (card.dataset.id === item.id) {
           card.style.borderColor = item.color;
@@ -937,21 +1302,28 @@
     }
 
     function renderMode(mode) {
+      chartView.classList.add('hidden');
+      timelineView.classList.add('hidden');
+      logView.classList.add('hidden');
+
       if (mode === 'log') {
-        chartView.classList.add('hidden');
         logView.classList.remove('hidden');
         renderCustomEntriesList();
         return;
       }
 
-      logView.classList.add('hidden');
+      if (mode === 'timeline') {
+        timelineView.classList.remove('hidden');
+        if (!timelineRendered) renderTimeline(activePillarFilter);
+        return;
+      }
+
       chartView.classList.remove('hidden');
       recomputeDatasets();
 
       currentMode = mode;
       const ds = DATASETS[mode];
 
-      // Ensure filters exist for current items
       ds.items.forEach((item) => ensureGlowFilter(`glow-${item.id}`, item.color));
 
       modeTitle.textContent = ds.title;
@@ -1092,7 +1464,7 @@
     window.onload = function () {
       recomputeDatasets();
       renderCustomEntriesList();
-      renderMode('tiers');
+      renderMode('themes');
     };
   </script>
 </body>
