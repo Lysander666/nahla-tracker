@@ -222,13 +222,13 @@
           <!-- Center Readout -->
           <div id="center-readout" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-8">
             <span id="center-kicker" class="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
-              Main Spine
+              Thematic Spine
             </span>
             <span id="center-value" class="font-mono text-4xl sm:text-5xl font-semibold text-white mt-1 tracking-tight">
               87
             </span>
             <span id="center-sub" class="text-xs text-slate-400 mt-1">
-              Total Entries
+              87 Main Entries
             </span>
           </div>
         </div>
@@ -238,10 +238,10 @@
       <div class="lg:col-span-6 flex flex-col gap-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 id="mode-title" class="text-sm font-medium uppercase tracking-wider text-slate-300">
-            Full Tier Breakdown
+            Primary Themes (Whole Book)
           </h2>
           <span id="mode-ratio" class="font-mono text-xs text-cyan-300/90 bg-cyan-950/40 border border-cyan-500/20 px-2.5 py-1 rounded-lg">
-            49 : 10 : 7 : 21
+            28 : 22 : 14 : 14 : 9
           </span>
         </div>
 
@@ -249,13 +249,7 @@
         <div id="legend-container" class="flex flex-col gap-3"></div>
 
         <!-- Compact Context Note -->
-        <div id="orbital-note" class="mt-2 p-4 rounded-2xl bg-space-950/50 border border-slate-800/70 text-xs text-slate-400 leading-relaxed">
-          <span class="text-pink-300 font-medium">Orbital note:</span>
-          Just over half of the main book (<span class="font-mono text-slate-200">56.3%</span>) stays strictly non-explicit slice-of-life, telemetry, and dry comedy. When the hatch bolts, it tends to commit cleanly to <span class="text-rose-300">High</span>.
-          <div class="mt-2 text-[11px] text-slate-500 font-mono">
-            Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)
-          </div>
-        </div>
+        <div id="orbital-note" class="mt-2 p-4 rounded-2xl bg-space-950/50 border border-slate-800/70 text-xs text-slate-400 leading-relaxed"></div>
       </div>
     </section>
 
@@ -289,6 +283,10 @@
       </div>
 
       <!-- Scrollable Responsive SVG Wrapper -->
+      <div class="sm:hidden text-[11px] font-mono text-slate-500 mb-2 flex items-center justify-between">
+        <span>Swipe chart horizontally &rarr;</span>
+        <span>Tap dots for details</span>
+      </div>
       <div class="relative rounded-2xl bg-space-950/60 border border-slate-800/80 p-3 sm:p-5 overflow-x-auto">
         <div id="timeline-container" class="w-full min-w-[680px]"></div>
 
@@ -563,11 +561,11 @@
     ];
 
     const MILESTONES = [
-      { n: 49, label: '#49 Nahla-ism' },
-      { n: 51, label: '#51 Yazra Lands' },
-      { n: 70, label: '#70 Holo-Ari' },
-      { n: 80, label: '#80 Moon 8a' },
-      { n: 87, label: '#87 Teal Moon' },
+      { n: 49, label: '#49 Nahla-ism', row: 0, anchor: 'end', dx: -4 },
+      { n: 51, label: '#51 Yazra Lands', row: 1, anchor: 'start', dx: 4 },
+      { n: 70, label: '#70 Holo-Ari', row: 0, anchor: 'middle', dx: 0 },
+      { n: 80, label: '#80 Moon 8a', row: 1, anchor: 'end', dx: -4 },
+      { n: 87, label: '#87 Teal Moon', row: 0, anchor: 'end', dx: 0 },
     ];
 
     const DATASETS = {
@@ -866,14 +864,30 @@
     // =========================================================================
     // Timeline Chart Renderer (D3 Line/Area + Pillar Dots)
     // =========================================================================
+    function positionTooltip(event) {
+      const point = event.touches && event.touches[0] ? event.touches[0] : event;
+      const clientX = point.clientX || window.innerWidth / 2;
+      const clientY = point.clientY || window.innerHeight / 2;
+      const pad = 14;
+      const tw = timelineTooltip.offsetWidth || 200;
+      const th = timelineTooltip.offsetHeight || 70;
+      let left = clientX + pad;
+      let top = clientY - th - pad;
+      if (left + tw > window.innerWidth - 12) left = clientX - tw - pad;
+      if (left < 12) left = 12;
+      if (top < 12) top = clientY + pad;
+      timelineTooltip.style.left = `${left}px`;
+      timelineTooltip.style.top = `${top}px`;
+    }
+
     function renderTimeline(filterPillar = activePillarFilter) {
       activePillarFilter = filterPillar;
       const container = document.getElementById('timeline-container');
       container.innerHTML = '';
 
       const width = 880;
-      const height = 340;
-      const margin = { top: 28, right: 24, bottom: 38, left: 42 };
+      const height = 360;
+      const margin = { top: 48, right: 24, bottom: 38, left: 42 };
       const innerW = width - margin.left - margin.right;
       const innerH = height - margin.top - margin.bottom;
 
@@ -941,43 +955,15 @@
         .attr('font-family', 'JetBrains Mono, monospace')
         .attr('font-size', '11px');
 
-      // Milestone vertical dashed markers
-      MILESTONES.forEach((m) => {
-        const mx = x(m.n);
-        g.append('line')
-          .attr('x1', mx)
-          .attr('x2', mx)
-          .attr('y1', 0)
-          .attr('y2', innerH)
-          .attr('stroke', 'rgba(226, 232, 240, 0.18)')
-          .attr('stroke-width', 1)
-          .attr('stroke-dasharray', '3 4');
-
-        g.append('text')
-          .attr('x', mx)
-          .attr('y', -10)
-          .attr('text-anchor', m.n > 82 ? 'end' : 'middle')
-          .attr('fill', '#cbd5e1')
-          .attr('font-family', 'JetBrains Mono, monospace')
-          .attr('font-size', '9.5px')
-          .text(m.label);
-      });
-
-      // Area under mood curve
-      const areaGen = d3
+      // Smooth Area & Line
+      const area = d3
         .area()
         .x((d) => x(d.n))
         .y0(innerH)
         .y1((d) => y(d.mood))
         .curve(d3.curveMonotoneX);
 
-      g.append('path')
-        .datum(TIMELINE_DATA)
-        .attr('fill', 'url(#timeline-area-grad)')
-        .attr('d', areaGen);
-
-      // Smooth mood line
-      const lineGen = d3
+      const line = d3
         .line()
         .x((d) => x(d.n))
         .y((d) => y(d.mood))
@@ -985,11 +971,54 @@
 
       g.append('path')
         .datum(TIMELINE_DATA)
+        .attr('fill', 'url(#timeline-area-grad)')
+        .attr('d', area);
+
+      g.append('path')
+        .datum(TIMELINE_DATA)
         .attr('fill', 'none')
         .attr('stroke', 'url(#timeline-line-grad)')
         .attr('stroke-width', 2)
-        .attr('stroke-opacity', filterPillar === 'all' ? 0.9 : 0.35)
-        .attr('d', lineGen);
+        .attr('opacity', 0.78)
+        .attr('d', line);
+
+      // Milestone vertical dashed markers with staggered non-overlapping labels
+      MILESTONES.forEach((m) => {
+        const mx = x(m.n);
+        const labelY = m.row === 0 ? -24 : -9;
+
+        g.append('line')
+          .attr('x1', mx)
+          .attr('x2', mx)
+          .attr('y1', labelY + 5)
+          .attr('y2', innerH)
+          .attr('stroke', 'rgba(226, 232, 240, 0.18)')
+          .attr('stroke-width', 1)
+          .attr('stroke-dasharray', '3 4');
+
+        g.append('text')
+          .attr('x', mx + m.dx)
+          .attr('y', labelY)
+          .attr('text-anchor', m.anchor)
+          .attr('fill', '#cbd5e1')
+          .attr('font-family', 'JetBrains Mono, monospace')
+          .attr('font-size', '10px')
+          .text(m.label);
+      });
+
+      function showDotTooltip(event, d) {
+        const pillarLabel = d.pillar === 'body' ? 'The Body' : d.pillar === 'beauty' ? 'Beauty' : 'Knowledge';
+        timelineTooltip.innerHTML = `
+          <div class="font-mono text-[10px] text-slate-400">ENTRY #${d.n} &middot; ${d.tier.toUpperCase()}</div>
+          <div class="font-medium text-slate-100 mt-0.5">${d.title}</div>
+          <div class="flex items-center gap-3 mt-1.5 font-mono text-[11px]">
+            <span style="color:${PILLAR_COLORS[d.pillar]}">${pillarLabel}</span>
+            <span class="text-slate-300">Mood: ${d.mood}/10</span>
+          </div>
+        `;
+        timelineTooltip.style.opacity = '1';
+        positionTooltip(event);
+      }
 
       // Data points colored by dominant Nahla-ism pillar
       g.selectAll('circle.t-dot')
@@ -1004,24 +1033,31 @@
         .attr('stroke', '#05060c')
         .attr('stroke-width', 1.2)
         .style('opacity', (d) => (filterPillar === 'all' || d.pillar === filterPillar ? 0.95 : 0.18))
+        .style('pointer-events', 'none');
+
+      // Larger invisible hit targets for comfortable mouse & touch tapping
+      g.selectAll('circle.t-hit')
+        .data(TIMELINE_DATA)
+        .enter()
+        .append('circle')
+        .attr('class', 't-hit')
+        .attr('cx', (d) => x(d.n))
+        .attr('cy', (d) => y(d.mood))
+        .attr('r', 12)
+        .attr('fill', 'transparent')
         .style('cursor', 'pointer')
         .on('mouseenter', function (event, d) {
-          d3.select(this).transition().duration(120).attr('r', 7);
-          const pillarLabel = d.pillar === 'body' ? 'The Body' : d.pillar === 'beauty' ? 'Beauty' : 'Knowledge';
-          timelineTooltip.innerHTML = `
-            <div class="font-mono text-[10px] text-slate-400">ENTRY #${d.n} &middot; ${d.tier.toUpperCase()}</div>
-            <div class="font-medium text-slate-100 mt-0.5">${d.title}</div>
-            <div class="flex items-center gap-3 mt-1.5 font-mono text-[11px]">
-              <span style="color:${PILLAR_COLORS[d.pillar]}">${pillarLabel}</span>
-              <span class="text-slate-300">Mood: ${d.mood}/10</span>
-            </div>
-          `;
-          timelineTooltip.style.opacity = '1';
-          positionTooltip(event);
+          g.selectAll('circle.t-dot').filter((p) => p.n === d.n).transition().duration(120).attr('r', 7);
+          showDotTooltip(event, d);
         })
         .on('mousemove', positionTooltip)
+        .on('click', function (event, d) {
+          event.stopPropagation();
+          showDotTooltip(event, d);
+        })
         .on('mouseleave', function (_event, d) {
-          d3.select(this)
+          g.selectAll('circle.t-dot')
+            .filter((p) => p.n === d.n)
             .transition()
             .duration(120)
             .attr('r', filterPillar === 'all' || d.pillar === filterPillar ? 4.2 : 2.6);
@@ -1031,17 +1067,10 @@
       timelineRendered = true;
     }
 
-    function positionTooltip(event) {
-      const pad = 14;
-      const tw = timelineTooltip.offsetWidth || 200;
-      const th = timelineTooltip.offsetHeight || 70;
-      let left = event.clientX + pad;
-      let top = event.clientY - th - pad;
-      if (left + tw > window.innerWidth - 12) left = event.clientX - tw - pad;
-      if (top < 12) top = event.clientY + pad;
-      timelineTooltip.style.left = `${left}px`;
-      timelineTooltip.style.top = `${top}px`;
-    }
+    // Dismiss tooltip when tapping anywhere outside a dot on mobile
+    document.addEventListener('click', () => {
+      timelineTooltip.style.opacity = '0';
+    });
 
     // Wire up Timeline pillar filter buttons
     document.querySelectorAll('.pillar-filter-btn').forEach((btn) => {
