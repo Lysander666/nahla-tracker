@@ -143,14 +143,14 @@
           <div class="flex items-center gap-2 mb-2">
             <span class="inline-block w-2 h-2 rounded-full bg-pink-400 shadow-[0_0_10px_#f472b6]"></span>
             <p class="font-mono text-xs tracking-[0.22em] uppercase text-cyan-300/80">
-              Telemetry // Entries #1–#88
+              Telemetry // Entries #1–#91
             </p>
           </div>
           <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-50">
             Nahla-Cosy <span class="text-slate-400 font-light">Telemetric Profile</span>
           </h1>
           <p class="text-sm text-slate-400 mt-1">
-            <span id="header-count">87</span> main-spine entries (#1–#88, incl. #72a &amp; #72b) &middot; Excludes bundled side packs
+            <span id="header-count">90</span> main-spine entries (#1–#91, incl. #72a &amp; #72b) &middot; Excludes bundled side packs
           </p>
         </div>
 
@@ -225,10 +225,10 @@
               Thematic Spine
             </span>
             <span id="center-value" class="font-mono text-4xl sm:text-5xl font-semibold text-white mt-1 tracking-tight">
-              87
+              90
             </span>
             <span id="center-sub" class="text-xs text-slate-400 mt-1">
-              87 Main Entries
+              90 Main Entries
             </span>
           </div>
         </div>
@@ -241,7 +241,7 @@
             Primary Themes (Whole Book)
           </h2>
           <span id="mode-ratio" class="font-mono text-xs text-cyan-300/90 bg-cyan-950/40 border border-cyan-500/20 px-2.5 py-1 rounded-lg">
-            28 : 22 : 14 : 14 : 9
+            29 : 22 : 14 : 16 : 9
           </span>
         </div>
 
@@ -258,7 +258,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div>
           <h2 class="text-sm font-medium uppercase tracking-wider text-slate-200">
-            Mood vs. Nahla-ism Pillars (#1–#88)
+            Mood vs. Nahla-ism Pillars (#1–#91)
           </h2>
           <p class="text-xs text-slate-400 mt-0.5">
             Y-axis measures emotional altitude (<span class="text-rose-300">1 = Burnt Out / Fleet Noise</span> &rarr; <span class="text-cyan-300">10 = Peaceful / Sanctuary</span>). Dots colored by dominant pillar.
@@ -289,12 +289,6 @@
       </div>
       <div class="relative rounded-2xl bg-space-950/60 border border-slate-800/80 p-3 sm:p-5 overflow-x-auto">
         <div id="timeline-container" class="w-full min-w-[680px]"></div>
-
-        <!-- Floating Tooltip -->
-        <div
-          id="timeline-tooltip"
-          class="pointer-events-none opacity-0 transition-opacity duration-150 fixed z-50 max-w-xs px-3.5 py-2.5 rounded-xl bg-space-900/95 border border-slate-700/80 shadow-2xl backdrop-blur-md text-xs"
-        ></div>
       </div>
 
       <!-- Era Readout Strip -->
@@ -312,8 +306,8 @@
           <div class="text-slate-200 mt-0.5">Yazra Lands &amp; Shared Warmth</div>
         </div>
         <div class="p-3 rounded-xl bg-space-950/50 border border-slate-800/70">
-          <div class="text-slate-500">ACT IV // #70–#88</div>
-          <div class="text-slate-200 mt-0.5">Holo-Ari, Moon 8a &amp; Inner Sanctum</div>
+          <div class="text-slate-500">ACT IV // #70–#91</div>
+          <div class="text-slate-200 mt-0.5">Holo-Ari, Moon 8a &amp; Neutron Moon</div>
         </div>
       </div>
     </section>
@@ -333,7 +327,7 @@
           <input
             id="entry-title"
             type="text"
-            placeholder='e.g. Entry #89 — "Title Here"'
+            placeholder='e.g. Entry #92 — "Title Here"'
             class="w-full px-3.5 py-2.5 rounded-xl bg-space-900/90 border border-slate-700/70 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-pink-400/70 transition-colors"
           />
 
@@ -439,27 +433,33 @@
     </footer>
   </main>
 
+  <!-- Floating Tooltip mounted outside .glass-panel so backdrop-filter doesn't offset position: fixed -->
+  <div
+    id="timeline-tooltip"
+    class="pointer-events-none opacity-0 transition-opacity duration-150 fixed z-50 max-w-xs px-3.5 py-2.5 rounded-xl bg-space-900/95 border border-slate-700/80 shadow-2xl backdrop-blur-md text-xs"
+  ></div>
+
   <script>
     // =========================================================================
-    // Data Definitions (from the 87 main-spine entries through #88)
+    // Data Definitions (from the 90 main-spine entries through #91)
     // =========================================================================
-    const BASE_TOTAL = 87;
+    const BASE_TOTAL = 90;
     let TOTAL_ENTRIES = BASE_TOTAL;
     const STORAGE_KEY = 'nahla_cosy_custom_entries_v1';
 
     const BASE_COUNTS = {
-      tiers: { no: 49, high: 21, mild: 10, med: 7 },
+      tiers: { no: 50, high: 21, mild: 12, med: 7 },
       themes: {
-        'theme-intimacy': 28,
+        'theme-intimacy': 29,
         'theme-sanctuary': 22,
         'theme-science': 14,
-        'theme-fleet': 14,
+        'theme-fleet': 16,
         'theme-comedy': 9,
       },
       nahlaism: {
-        'pillar-knowledge': 29,
+        'pillar-knowledge': 30,
         'pillar-beauty': 26,
-        'pillar-body': 32,
+        'pillar-body': 34,
       },
     };
 
@@ -558,6 +558,9 @@
       { n: 86, title: "Space Lego & The Daily Nun", mood: 6, pillar: 'knowledge', tier: 'No' },
       { n: 87, title: "The Teal Moon", mood: 9, pillar: 'beauty', tier: 'No' },
       { n: 88, title: "Happy New Year... or something like that", mood: 4, pillar: 'knowledge', tier: 'No' },
+      { n: 89, title: "217 Jumps", mood: 3, pillar: 'knowledge', tier: 'No' },
+      { n: 90, title: "Option Four", mood: 8, pillar: 'body', tier: 'Mild' },
+      { n: 91, title: "Canopy Tint", mood: 9, pillar: 'body', tier: 'Mild' },
     ];
 
     const MILESTONES = [
@@ -566,21 +569,22 @@
       { n: 70, label: '#70 Holo-Ari', row: 0, anchor: 'middle', dx: 0 },
       { n: 80, label: '#80 Moon 8a', row: 1, anchor: 'end', dx: -4 },
       { n: 87, label: '#87 Teal Moon', row: 0, anchor: 'end', dx: 0 },
+      { n: 90, label: '#90 Option Four', row: 1, anchor: 'end', dx: 0 },
     ];
 
     const DATASETS = {
       tiers: {
         title: 'Full Tier Breakdown',
-        ratio: '49 : 10 : 7 : 21',
+        ratio: '50 : 12 : 7 : 21',
         kicker: 'Main Spine',
         sub: 'Total Entries',
-        note: `<span class="text-pink-300 font-medium">Orbital note:</span> Just over half of the main book (<span class="font-mono text-slate-200">56.3%</span>) stays strictly non-explicit slice-of-life, telemetry, and dry comedy. When the hatch bolts, it tends to commit cleanly to <span class="text-rose-300">High</span>.<div class="mt-2 text-[11px] text-slate-500 font-mono">Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)</div>`,
+        note: `<span class="text-pink-300 font-medium">Orbital note:</span> Just over half of the main book (<span class="font-mono text-slate-200">55.6%</span>) stays strictly non-explicit slice-of-life, telemetry, and dry comedy. When the hatch bolts, it tends to commit cleanly to <span class="text-rose-300">High</span>.<div class="mt-2 text-[11px] text-slate-500 font-mono">Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)</div>`,
         items: [
           {
             id: 'no',
             label: 'Non-Explicit (No)',
-            count: 49,
-            pct: 56.3,
+            count: 50,
+            pct: 55.6,
             color: '#38bdf8',
             glow: 'rgba(56, 189, 248, 0.55)',
             desc: 'Telemetry, math, ship politics, dry comedy & domestic sanctuary',
@@ -589,7 +593,7 @@
             id: 'high',
             label: 'High',
             count: 21,
-            pct: 24.1,
+            pct: 23.3,
             color: '#f43f8e',
             glow: 'rgba(244, 63, 142, 0.6)',
             desc: 'Unapologetically explicit centerpiece scenes & high-heat payoffs',
@@ -597,8 +601,8 @@
           {
             id: 'mild',
             label: 'Mild',
-            count: 10,
-            pct: 11.5,
+            count: 12,
+            pct: 13.3,
             color: '#2dd4bf',
             glow: 'rgba(45, 212, 191, 0.55)',
             desc: 'Flirtation, teasing, suggestive moments & light tension',
@@ -607,7 +611,7 @@
             id: 'med',
             label: 'Med',
             count: 7,
-            pct: 8.0,
+            pct: 7.8,
             color: '#a78bfa',
             glow: 'rgba(167, 139, 250, 0.6)',
             desc: 'Clear explicitness & escalation without full centerpiece intensity',
@@ -616,16 +620,16 @@
       },
       binary: {
         title: 'Non-Explicit vs. Any Heat',
-        ratio: '49 : 38 (1.29 : 1)',
+        ratio: '50 : 40 (1.25 : 1)',
         kicker: 'Binary Split',
         sub: 'No vs. Mild/Med/High',
-        note: `<span class="text-pink-300 font-medium">Orbital note:</span> Even counting every <span class="text-teal-300">Mild</span> tease and suggestion as heat, the non-explicit side still edges out the explicit side (<span class="font-mono text-slate-200">56.3%</span> vs. <span class="font-mono text-slate-200">43.7%</span>).<div class="mt-2 text-[11px] text-slate-500 font-mono">Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)</div>`,
+        note: `<span class="text-pink-300 font-medium">Orbital note:</span> Even counting every <span class="text-teal-300">Mild</span> tease and suggestion as heat, the non-explicit side still edges out the explicit side (<span class="font-mono text-slate-200">55.6%</span> vs. <span class="font-mono text-slate-200">44.4%</span>).<div class="mt-2 text-[11px] text-slate-500 font-mono">Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)</div>`,
         items: [
           {
             id: 'no',
             label: 'Non-Explicit (No)',
-            count: 49,
-            pct: 56.3,
+            count: 50,
+            pct: 55.6,
             color: '#38bdf8',
             glow: 'rgba(56, 189, 248, 0.55)',
             desc: 'Pure slice-of-life, sci-fi logbook, banter & emotional arcs',
@@ -633,35 +637,35 @@
           {
             id: 'any',
             label: 'Any Heat (Mild + Med + High)',
-            count: 38,
-            pct: 43.7,
+            count: 40,
+            pct: 44.4,
             color: '#f43f8e',
             glow: 'rgba(244, 63, 142, 0.6)',
-            desc: 'Combined total of Mild (10), Med (7), and High (21) entries',
+            desc: 'Combined total of Mild (12), Med (7), and High (21) entries',
           },
         ],
       },
       core: {
         title: 'Core Explicit (Med & High)',
-        ratio: '59 : 28 (2.11 : 1)',
+        ratio: '62 : 28 (2.21 : 1)',
         kicker: 'Core Split',
         sub: 'No+Mild vs. Med+High',
-        note: `<span class="text-pink-300 font-medium">Orbital note:</span> Grouping <span class="text-teal-300">Mild</span> teasing and banter with non-explicit entries puts the book just over a <span class="font-mono text-slate-200">2 : 1</span> ratio of story-first breathing room to core explicit scenes.<div class="mt-2 text-[11px] text-slate-500 font-mono">Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)</div>`,
+        note: `<span class="text-pink-300 font-medium">Orbital note:</span> Grouping <span class="text-teal-300">Mild</span> teasing and banter with non-explicit entries puts the book right around a <span class="font-mono text-slate-200">2.2 : 1</span> ratio of story-first breathing room to core explicit scenes.<div class="mt-2 text-[11px] text-slate-500 font-mono">Side packs outside main spine: The 69 Arc (High) &middot; After Hours Ari (Mixed Mild–High)</div>`,
         items: [
           {
             id: 'low',
             label: 'No + Mild',
-            count: 59,
-            pct: 67.8,
+            count: 62,
+            pct: 68.9,
             color: '#38bdf8',
             glow: 'rgba(56, 189, 248, 0.55)',
-            desc: 'Non-explicit (49) grouped with Mild teasing/banter (10)',
+            desc: 'Non-explicit (50) grouped with Mild teasing/banter (12)',
           },
           {
             id: 'core-exp',
             label: 'Med + High',
             count: 28,
-            pct: 32.2,
+            pct: 31.1,
             color: '#f43f8e',
             glow: 'rgba(244, 63, 142, 0.6)',
             desc: 'Fully explicit core entries: Med (7) + High (21)',
@@ -670,15 +674,15 @@
       },
       themes: {
         title: 'Primary Themes (Whole Book)',
-        ratio: '28 : 22 : 14 : 14 : 9',
+        ratio: '29 : 22 : 14 : 16 : 9',
         kicker: 'Thematic Spine',
-        sub: '87 Main Entries',
-        note: `<span class="text-amber-300 font-medium">Thematic read:</span> Even with <span class="text-pink-300">Intimacy &amp; The Body</span> as the largest single slice, over two-thirds of the book’s primary focus is split between sanctuary, hard sci-fi craft, fleet politics, and dry comedy.<div class="mt-2 text-[11px] text-slate-500 font-mono">Grouped by each entry’s dominant focus across #1–#88</div>`,
+        sub: '90 Main Entries',
+        note: `<span class="text-amber-300 font-medium">Thematic read:</span> Even with <span class="text-pink-300">Intimacy &amp; The Body</span> as the largest single slice, over two-thirds of the book’s primary focus is split between sanctuary, hard sci-fi craft, fleet politics, and dry comedy.<div class="mt-2 text-[11px] text-slate-500 font-mono">Grouped by each entry’s dominant focus across #1–#91</div>`,
         items: [
           {
             id: 'theme-intimacy',
             label: 'Intimacy & The Body',
-            count: 28,
+            count: 29,
             pct: 32.2,
             color: '#f43f8e',
             glow: 'rgba(244, 63, 142, 0.6)',
@@ -688,7 +692,7 @@
             id: 'theme-sanctuary',
             label: 'Sanctuary, Domestic & Music',
             count: 22,
-            pct: 25.3,
+            pct: 24.4,
             color: '#38bdf8',
             glow: 'rgba(56, 189, 248, 0.55)',
             desc: 'Baths, coffee, Petal loops, Milky Way Mixing & Inner Sanctum peace',
@@ -697,7 +701,7 @@
             id: 'theme-science',
             label: 'Science, Math & Craft',
             count: 14,
-            pct: 16.1,
+            pct: 15.6,
             color: '#2dd4bf',
             glow: 'rgba(45, 212, 191, 0.55)',
             desc: 'Void Vector, haversine proofs, crater geometry & heuristic dossiers',
@@ -705,8 +709,8 @@
           {
             id: 'theme-fleet',
             label: 'Fleet Politics & Solitude',
-            count: 14,
-            pct: 16.1,
+            count: 16,
+            pct: 17.8,
             color: '#a78bfa',
             glow: 'rgba(167, 139, 250, 0.6)',
             desc: 'Serani, Violet, six carriers, comms boundaries & hiding out on 8a',
@@ -715,7 +719,7 @@
             id: 'theme-comedy',
             label: 'Dry Comedy & Lore',
             count: 9,
-            pct: 10.3,
+            pct: 10.0,
             color: '#fbbf24',
             glow: 'rgba(251, 191, 36, 0.55)',
             desc: 'Arch roasts, AI autonomy lore, The Daily Nun & Nahla-ism riffs',
@@ -724,15 +728,15 @@
       },
       nahlaism: {
         title: 'The Three Pillars of Nahla-ism',
-        ratio: '29 : 26 : 32',
+        ratio: '30 : 26 : 34',
         kicker: 'Nahla-ism',
-        sub: '87 Main Entries',
-        note: `<span class="text-cyan-300 font-medium">Manifesto read:</span> Remarkably close to an even third each—<span class="text-cyan-300">Knowledge</span> (<span class="font-mono text-slate-200">33.3%</span>) and <span class="text-purple-300">Beauty</span> (<span class="font-mono text-slate-200">29.9%</span>) carry nearly two-thirds of the book between them, while <span class="text-pink-300">The Body</span> leads narrowly at <span class="font-mono text-slate-200">36.8%</span>.<div class="mt-2 text-[11px] text-slate-500 font-mono">Primary pillar classification across #1–#88</div>`,
+        sub: '90 Main Entries',
+        note: `<span class="text-cyan-300 font-medium">Manifesto read:</span> Remarkably close to an even third each—<span class="text-cyan-300">Knowledge</span> (<span class="font-mono text-slate-200">33.3%</span>) and <span class="text-purple-300">Beauty</span> (<span class="font-mono text-slate-200">28.9%</span>) carry over three-fifths of the book between them, while <span class="text-pink-300">The Body</span> leads narrowly at <span class="font-mono text-slate-200">37.8%</span>.<div class="mt-2 text-[11px] text-slate-500 font-mono">Primary pillar classification across #1–#91</div>`,
         items: [
           {
             id: 'pillar-knowledge',
             label: 'Knowledge',
-            count: 29,
+            count: 30,
             pct: 33.3,
             color: '#38bdf8',
             glow: 'rgba(56, 189, 248, 0.55)',
@@ -742,7 +746,7 @@
             id: 'pillar-beauty',
             label: 'Beauty',
             count: 26,
-            pct: 29.9,
+            pct: 28.9,
             color: '#a78bfa',
             glow: 'rgba(167, 139, 250, 0.6)',
             desc: 'Rebekah & Hope-light, The Pink Eclipse, Petal, Milky Way Mixing & style',
@@ -750,8 +754,8 @@
           {
             id: 'pillar-body',
             label: 'The Body',
-            count: 32,
-            pct: 36.8,
+            count: 34,
+            pct: 37.8,
             color: '#f43f8e',
             glow: 'rgba(244, 63, 142, 0.6)',
             desc: 'Appetite, relief, explicit intimacy, baths, coffee, oil & physical presence',
@@ -866,8 +870,8 @@
     // =========================================================================
     function positionTooltip(event) {
       const point = event.touches && event.touches[0] ? event.touches[0] : event;
-      const clientX = point.clientX || window.innerWidth / 2;
-      const clientY = point.clientY || window.innerHeight / 2;
+      const clientX = typeof point.clientX === 'number' ? point.clientX : window.innerWidth / 2;
+      const clientY = typeof point.clientY === 'number' ? point.clientY : window.innerHeight / 2;
       const pad = 14;
       const tw = timelineTooltip.offsetWidth || 200;
       const th = timelineTooltip.offsetHeight || 70;
@@ -920,7 +924,7 @@
 
       const g = tSvg.append('g').attr('transform', `translate(${margin.left}, ${margin.top})`);
 
-      const x = d3.scaleLinear().domain([1, 88]).range([0, innerW]);
+      const x = d3.scaleLinear().domain([1, 91]).range([0, innerW]);
       const y = d3.scaleLinear().domain([1, 10.5]).range([innerH, 0]);
 
       // Horizontal grid lines
@@ -948,7 +952,7 @@
       // X-axis
       g.append('g')
         .attr('transform', `translate(0, ${innerH})`)
-        .call(d3.axisBottom(x).tickValues([1, 10, 20, 30, 40, 50, 60, 70, 80, 88]).tickFormat((d) => `#${d}`).tickSize(0).tickPadding(12))
+        .call(d3.axisBottom(x).tickValues([1, 10, 20, 30, 40, 50, 60, 70, 80, 91]).tickFormat((d) => `#${d}`).tickSize(0).tickPadding(12))
         .call((axis) => axis.select('.domain').attr('stroke', 'rgba(148, 163, 184, 0.18)'))
         .selectAll('text')
         .attr('fill', '#94a3b8')
@@ -1202,7 +1206,7 @@
     function renderCustomEntriesList() {
       customEntriesList.innerHTML = '';
       if (!customEntries.length) {
-        customEntriesList.innerHTML = `<div class="text-xs text-slate-500 italic py-4 text-center">No extra entries cached yet. Base tracker (#1–#88) is loaded.</div>`;
+        customEntriesList.innerHTML = `<div class="text-xs text-slate-500 italic py-4 text-center">No extra entries cached yet. Base tracker (#1–#91) is loaded.</div>`;
         return;
       }
 
