@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ariana’s Party Ring // Neon SLUTS</title>
+  <!-- Inline SVG Neon Iced Party Ring Favicon -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2305060c'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23f43f8e' stroke-width='9'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23fdf2f8' stroke-width='2.2' stroke-dasharray='6 6'/%3E%3Ccircle cx='32' cy='32' r='11' fill='none' stroke='%2338bdf8' stroke-width='1.5'/%3E%3C/svg%3E"
+  />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tone.js for synthesized reel clunks, jackpot fanfare & Lounge Music Deck -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Google Fonts: Syne, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Syne', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            space: {
+              950: '#04050a',
+              900: '#090c18',
+              800: '#12172b',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html {
+      scrollbar-gutter: stable;
+    }
+
+    body {
+      background-color: #04050a;
+      background-image:
+        radial-gradient(circle at 18% 15%, rgba(244, 63, 142, 0.14), transparent 38%),
+        radial-gradient(circle at 82% 80%, rgba(56, 189, 248, 0.11), transparent 40%),
+        radial-gradient(circle at 50% 45%, rgba(168, 85, 247, 0.08), transparent 55%);
+      color: #e2e8f0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Dark neon scrollbars */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(244, 114, 182, 0.4) rgba(4, 5, 10, 0.8);
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(4, 5, 10, 0.8);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(244, 114, 182, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(244, 114, 182, 0.7);
+    }
+
+    .holo-panel {
+      background: rgba(9, 12, 24, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(244, 114, 182, 0.22);
+      box-shadow:
+        0 24px 64px rgba(0, 0, 0, 0.7),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .neon-title {
+      text-shadow:
+        0 0 14px rgba(244, 63, 142, 0.65),
+        0 0 32px rgba(244, 63, 142, 0.35);
+    }
+
+    .pill-active {
+      background: linear-gradient(135deg, rgba(244, 63, 142, 0.28), rgba(139, 92, 246, 0.26));
+      border-color: rgba(244, 114, 182, 0.65);
+      color: #fdf2f8;
+      box-shadow: 0 0 14px rgba(244, 63, 142, 0.22);
+    }
+
+    /* Slot Machine Cabinet Chassis */
+    .slot-chassis {
+      background:
+        radial-gradient(ellipse at 50% 25%, rgba(244, 63, 142, 0.14), transparent 62%),
+        radial-gradient(ellipse at 50% 95%, rgba(56, 189, 248, 0.09), transparent 58%),
+        linear-gradient(180deg, #070a16 0%, #0d1022 50%, #060813 100%);
+      border: 1.5px solid rgba(244, 114, 182, 0.34);
+      box-shadow:
+        inset 0 0 54px rgba(0, 0, 0, 0.9),
+        0 0 32px rgba(244, 63, 142, 0.16);
+    }
+
+    /* Individual Reel Window with curved cylinder shading */
+    .reel-window {
+      position: relative;
+      height: 224px;
+      border-radius: 18px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #03050b 0%, #10152a 24%, #151c36 50%, #10152a 76%, #03050b 100%);
+      border: 1.5px solid rgba(244, 114, 182, 0.32);
+      box-shadow:
+        inset 0 24px 28px rgba(0, 0, 0, 0.88),
+        inset 0 -24px 28px rgba(0, 0, 0, 0.88),
+        0 0 18px rgba(0, 0, 0, 0.6);
+      transition: border-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .reel-window.reel-held {
+      border-color: rgba(56, 189, 248, 0.85);
+      box-shadow:
+        inset 0 24px 28px rgba(0, 0, 0, 0.85),
+        inset 0 -24px 28px rgba(0, 0, 0, 0.85),
+        0 0 24px rgba(56, 189, 248, 0.35);
+    }
+
+    .reel-window.reel-win {
+      border-color: rgba(251, 191, 36, 0.95);
+      box-shadow:
+        inset 0 24px 28px rgba(0, 0, 0, 0.78),
+        inset 0 -24px 28px rgba(0, 0, 0, 0.78),
+        0 0 30px rgba(251, 191, 36, 0.5);
+    }
+
+    .reel-slot {
+      height: 74.66px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 90ms ease-out, opacity 90ms ease-out;
+    }
+
+    .reel-slot.slot-dim {
+      opacity: 0.34;
+      transform: scale(0.8);
+      filter: blur(0.4px);
+    }
+
+    .reel-slot.slot-center {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+
+    @keyframes reelBlurBounce {
+      0% { transform: translateY(-10px); filter: blur(1.5px); }
+      65% { transform: translateY(5px); filter: blur(0px); }
+      100% { transform: translateY(0); filter: blur(0px); }
+    }
+    .reel-landed {
+      animation: reelBlurBounce 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Styled Casino Action Buttons */
+    .btn-primary-neon {
+      background: linear-gradient(135deg, #f43f8e 0%, #c026d3 55%, #7c3aed 100%);
+      box-shadow:
+        0 0 28px rgba(244, 63, 142, 0.52),
+        0 8px 20px rgba(0, 0, 0, 0.55),
+        inset 0 1px 1px rgba(255, 255, 255, 0.38);
+      transition: transform 120ms ease, box-shadow 180ms ease, filter 160ms ease;
+    }
+    .btn-primary-neon:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+      box-shadow:
+        0 0 38px rgba(244, 63, 142, 0.76),
+        0 10px 24px rgba(0, 0, 0, 0.58),
+        inset 0 1px 2px rgba(255, 255, 255, 0.48);
+    }
+    .btn-primary-neon:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .hold-btn {
+      transition: all 140ms ease;
+    }
+    .hold-btn.hold-ready {
+      border-color: rgba(251, 191, 36, 0.65);
+      color: #fde68a;
+      background: rgba(180, 83, 9, 0.28);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.22);
+    }
+    .hold-btn.hold-active {
+      border-color: rgba(56, 189, 248, 0.95);
+      color: #04050a;
+      background: #38bdf8;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.6);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed !important;
+      transform: none !important;
+      filter: saturate(0.55) !important;
+    }
+
+    @keyframes jackpotFlash {
+      0%, 100% { box-shadow: 0 0 26px rgba(244, 63, 142, 0.5); border-color: rgba(244, 63, 142, 0.85); }
+      50% { box-shadow: 0 0 42px rgba(251, 191, 36, 0.85); border-color: rgba(251, 191, 36, 0.95); }
+    }
+    .jackpot-active {
+      animation: jackpotFlash 0.5s ease-in-out infinite;
+    }
+
+    @keyframes eqPulse {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar {
+      transform-origin: bottom;
+      animation: eqPulse 0.9s ease-in-out infinite;
+    }
+    .eq-bar:nth-child(2) { animation-delay: 0.2s; animation-duration: 0.75s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.4s; animation-duration: 1.05s; }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-pink-500/30 selection:text-pink-100">
+
+  <div class="min-h-screen w-full max-w-6xl mx-auto px-3 py-5 sm:px-6 sm:py-8 flex flex-col gap-5">
+
+    <!-- Casino Header + Shared Lounge Music Deck -->
+    <header class="holo-panel rounded-3xl px-5 py-4 sm:px-7 sm:py-5 flex flex-col gap-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="w-2.5 h-2.5 rounded-full bg-pink-400 shadow-[0_0_12px_#f472b6]"></span>
+            <span class="font-mono text-[11px] uppercase tracking-[0.22em] text-cyan-300/85">
+              ARIANA’S PARTY RING // CABINET 05
+            </span>
+          </div>
+          <h1 class="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white neon-title">
+            NEON <span class="text-pink-400">SLUTS</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Three-reel holographic fruit machine &middot; Match 2 to tease, Match 3 to trigger the act, Triple 69 for Grand Jackpot
+          </p>
+        </div>
+
+        <!-- Top Utility Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btn-sound"
+            type="button"
+            class="px-3.5 py-2.5 rounded-xl font-mono text-xs font-medium text-cyan-200 bg-cyan-950/50 border border-cyan-500/35 hover:bg-cyan-900/50 transition-all cursor-pointer active:scale-95"
+          >
+            🔊 SFX: ON
+          </button>
+          <button
+            id="btn-mode"
+            type="button"
+            class="px-3.5 py-2.5 rounded-xl font-mono text-xs font-medium text-pink-200 bg-pink-950/50 border border-pink-500/40 hover:bg-pink-900/50 transition-all cursor-pointer active:scale-95"
+          >
+            🔥 MODE: 22:00 BOLTED
+          </button>
+        </div>
+      </div>
+
+      <!-- Shared Lounge Music Deck -->
+      <div class="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-slate-400">
+          <span id="eq-indicator" class="hidden inline-flex items-end gap-0.5 h-3 mr-0.5" aria-hidden="true">
+            <span class="eq-bar w-0.5 h-3 bg-pink-400 rounded-full"></span>
+            <span class="eq-bar w-0.5 h-3 bg-cyan-300 rounded-full"></span>
+            <span class="eq-bar w-0.5 h-3 bg-purple-400 rounded-full"></span>
+          </span>
+          <span>♪ LOUNGE DECK:</span>
+          <span id="music-status" class="text-slate-500 normal-case tracking-normal">Muted</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lounge Music Selection">
+          <button type="button" data-track="off" class="music-btn pill-active px-3 py-1.5 rounded-xl font-mono text-[11px] border border-slate-700/70 transition-all cursor-pointer">
+            Off
+          </button>
+          <button type="button" data-track="petal" class="music-btn px-3 py-1.5 rounded-xl font-mono text-[11px] text-slate-400 border border-slate-700/70 hover:text-slate-100 transition-all cursor-pointer">
+            Petal Loop
+          </button>
+          <button type="button" data-track="veloura" class="music-btn px-3 py-1.5 rounded-xl font-mono text-[11px] text-slate-400 border border-slate-700/70 hover:text-slate-100 transition-all cursor-pointer">
+            VELOURA EBM
+          </button>
+          <button type="button" data-track="milkyway" class="music-btn px-3 py-1.5 rounded-xl font-mono text-[11px] text-slate-400 border border-slate-700/70 hover:text-slate-100 transition-all cursor-pointer">
+            Milky Way Mixing
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Arcade Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT COLUMN: Neon Slot Machine Cabinet & External Controls -->
+      <section class="lg:col-span-7 holo-panel rounded-3xl p-4 sm:p-6 flex flex-col gap-4">
+
+        <!-- Hot Seat & Credits HUD -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Hot Seat Player">
+            <span class="font-mono text-[10px] uppercase tracking-widest text-slate-400 mr-1">HOT SEAT:</span>
+            <button type="button" data-player="auto" class="player-btn pill-active px-2.5 py-1.5 rounded-xl font-mono text-[11px] border border-slate-700/70 transition-all cursor-pointer">Auto Trio</button>
+            <button type="button" data-player="Zell" class="player-btn px-2.5 py-1.5 rounded-xl font-mono text-[11px] text-slate-400 border border-slate-700/70 hover:text-slate-100 transition-all cursor-pointer">Zell</button>
+            <button type="button" data-player="Yazra" class="player-btn px-2.5 py-1.5 rounded-xl font-mono text-[11px] text-slate-400 border border-slate-700/70 hover:text-slate-100 transition-all cursor-pointer">Yazra</button>
+            <button type="button" data-player="Ari" class="player-btn px-2.5 py-1.5 rounded-xl font-mono text-[11px] text-slate-400 border border-slate-700/70 hover:text-slate-100 transition-all cursor-pointer">Ari</button>
+          </div>
+
+          <div class="flex items-center gap-2 font-mono text-xs">
+            <span class="px-3 py-1.5 rounded-xl bg-space-950 border border-cyan-500/35 text-cyan-200">
+              CR: <strong id="credits-val" class="text-white">500</strong>
+            </span>
+            <button
+              id="btn-refill"
+              type="button"
+              class="hidden px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] hover:bg-amber-500/30 transition-colors cursor-pointer"
+            >
+              +500 CR
+            </button>
+          </div>
+        </div>
+
+        <!-- Holographic Slot Machine Chassis -->
+        <div id="slot-chassis" class="slot-chassis rounded-2xl p-4 sm:p-5 flex flex-col gap-4 relative overflow-hidden">
+
+          <!-- Chasing Neon Marquee Bulbs -->
+          <div id="marquee-bulbs" class="flex items-center justify-between px-2" aria-hidden="true"></div>
+
+          <!-- Status Banner -->
+          <div
+            id="slot-banner"
+            class="w-full text-center px-3 py-2 rounded-xl bg-space-950/90 border border-pink-500/30 font-mono text-xs text-pink-100 tracking-wide transition-all"
+          >
+            LUCKY 69 × 3 = 50× GRAND JACKPOT &middot; PRESS SPIN OR SPACEBAR
+          </div>
+
+          <!-- 3-Reel Window Array + Center Payline Laser -->
+          <div class="relative">
+            <!-- Horizontal Glowing Payline Laser -->
+            <div class="pointer-events-none absolute left-0 right-0 top-1/2 -translate-y-1/2 z-20 flex items-center justify-between">
+              <span class="w-2.5 h-2.5 rounded-full bg-pink-400 shadow-[0_0_12px_#f43f8e] -ml-1"></span>
+              <div class="flex-1 h-[2px] bg-gradient-to-r from-pink-400 via-cyan-300/60 to-pink-400 opacity-75 shadow-[0_0_10px_#f43f8e]"></div>
+              <span class="w-2.5 h-2.5 rounded-full bg-pink-400 shadow-[0_0_12px_#f43f8e] -mr-1"></span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+              <div id="reel-0" class="reel-window"></div>
+              <div id="reel-1" class="reel-window"></div>
+              <div id="reel-2" class="reel-window"></div>
+            </div>
+          </div>
+
+          <!-- Classic British Pub Fruit-Machine HOLD Buttons -->
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+            <button id="hold-0" type="button" disabled class="hold-btn py-2 rounded-xl font-mono text-[11px] font-bold tracking-widest uppercase border border-slate-700/80 bg-space-950/80 text-slate-500 cursor-pointer">
+              HOLD 1
+            </button>
+            <button id="hold-1" type="button" disabled class="hold-btn py-2 rounded-xl font-mono text-[11px] font-bold tracking-widest uppercase border border-slate-700/80 bg-space-950/80 text-slate-500 cursor-pointer">
+              HOLD 2
+            </button>
+            <button id="hold-2" type="button" disabled class="hold-btn py-2 rounded-xl font-mono text-[11px] font-bold tracking-widest uppercase border border-slate-700/80 bg-space-950/80 text-slate-500 cursor-pointer">
+              HOLD 3
+            </button>
+          </div>
+        </div>
+
+        <!-- External Bet & Pull Lever Row (Outside Cabinet) -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <!-- Bet Selector -->
+          <div class="flex items-center gap-1.5" role="group" aria-label="Bet Amount">
+            <span class="font-mono text-[10px] uppercase tracking-widest text-slate-400 mr-1">BET:</span>
+            <button type="button" data-bet="10" class="bet-btn px-3 py-2.5 rounded-xl font-mono text-xs text-slate-300 bg-space-950 border border-slate-700/80 hover:text-white transition-all cursor-pointer">10</button>
+            <button type="button" data-bet="25" class="bet-btn pill-active px-3 py-2.5 rounded-xl font-mono text-xs border border-slate-700/80 transition-all cursor-pointer">25</button>
+            <button type="button" data-bet="50" class="bet-btn px-3 py-2.5 rounded-xl font-mono text-xs text-slate-300 bg-space-950 border border-slate-700/80 hover:text-white transition-all cursor-pointer">50</button>
+          </div>
+
+          <!-- Big Pull Lever / Spin Button -->
+          <button
+            id="btn-spin"
+            type="button"
+            class="btn-primary-neon flex-1 min-w-[200px] px-7 py-3.5 rounded-2xl font-display text-sm sm:text-base font-extrabold tracking-wider text-white uppercase cursor-pointer"
+          >
+            ✦ PULL LEVER (25 CR) ✦
+          </button>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: Active Directive, Ari Mic, Paytable & Spin Log -->
+      <section class="lg:col-span-5 flex flex-col gap-5">
+
+        <!-- Active Win / Lounge Directive Card -->
+        <div class="holo-panel rounded-3xl p-5 flex flex-col gap-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-pink-300">
+              // REEL DIRECTIVE
+            </span>
+            <span id="payout-badge" class="font-mono text-[10px] px-2.5 py-1 rounded-lg bg-pink-500/15 text-pink-200 border border-pink-500/30">
+              STANDBY
+            </span>
+          </div>
+
+          <div class="flex items-center gap-3.5">
+            <div id="result-icon-box" class="w-14 h-14 rounded-2xl bg-space-950/90 border border-pink-500/35 flex items-center justify-center shrink-0"></div>
+            <div class="min-w-0">
+              <h2 id="result-title" class="font-display text-lg sm:text-xl font-extrabold text-white leading-tight">
+                Insert Credits, Babes
+              </h2>
+              <p id="result-pair" class="font-mono text-xs text-cyan-300 mt-0.5">
+                ZELL &middot; YAZRA &middot; HOLO-ARI
+              </p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-space-950/85 border border-slate-800/90 p-3.5">
+            <div class="font-mono text-[10px] uppercase tracking-widest text-slate-400 mb-1">
+              &gt; LOUNGE ACTION
+            </div>
+            <p id="result-prompt" class="text-xs sm:text-sm text-slate-100 leading-relaxed">
+              Match <strong class="text-cyan-300">2 symbols</strong> for a cheeky lounge tease, or land <strong class="text-pink-300">3 across the payline</strong> to unlock the full act. Watch for glowing <strong class="text-amber-300">HOLD</strong> buttons!
+            </p>
+          </div>
+
+          <!-- Ari Commentary -->
+          <div class="rounded-2xl bg-gradient-to-br from-pink-950/40 to-space-950/90 border border-pink-500/30 p-3.5">
+            <div class="font-mono text-[10px] uppercase tracking-widest text-pink-300 mb-1">
+              HOLO-ARI [CABINET MIC]
+            </div>
+            <p id="ari-quote" class="font-mono text-xs text-pink-50 leading-relaxed">
+              “Honestly, calling it SLUTS instead of Slots was the easiest branding decision in The Pink Eclipse. Pull the lever and pray for triple 69s!”
+            </p>
+          </div>
+        </div>
+
+        <!-- Compact Neon Paytable -->
+        <div class="holo-panel rounded-3xl p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-mono text-[11px] uppercase tracking-widest text-slate-300">
+              // PAYTABLE (3-OF-A-KIND)
+            </h3>
+            <span class="font-mono text-[10px] text-amber-300">2-MATCH = 1.5× + TEASE</span>
+          </div>
+          <div id="paytable-grid" class="grid grid-cols-3 gap-1.5"></div>
+        </div>
+
+        <!-- Compact Spin Log -->
+        <div class="holo-panel rounded-3xl p-5 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-mono text-[11px] uppercase tracking-widest text-slate-300">
+              // SPIN LOG (<span id="log-count">0</span>)
+            </h3>
+            <button id="btn-clear-log" type="button" class="font-mono text-[10px] text-slate-500 hover:text-rose-300 transition-colors cursor-pointer">
+              [CLEAR]
+            </button>
+          </div>
+          <div id="spin-log" class="flex flex-col gap-1.5 max-h-36 overflow-y-auto pr-1">
+            <div class="text-xs text-slate-500 italic py-2 text-center">No spins yet.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono text-[11px] text-slate-500 px-1">
+      <span>CASINO: ARIANA’S PARTY RING // THE PINK ECLIPSE</span>
+      <span>CABINET 05: NEON SLUTS // 9 CUSTOM SYMBOLS</span>
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Custom Neon Vector Icons (40x40 viewBox)
+    // =========================================================================
+    const ICONS = {
+      lucky69: `
+        <circle cx="20" cy="20" r="15" fill="#f43f8e" fill-opacity="0.24" stroke="#fbbf24" stroke-width="2"/>
+        <text x="20" y="25.5" text-anchor="middle" fill="#fef08a" font-family="Syne, sans-serif" font-size="17" font-weight="800">69</text>
+      `,
+      oyster: `
+        <path d="M6 21 C7 11 14 8 20 8 C26 8 33 11 34 21 C32 29 25 32 20 32 C15 32 8 29 6 21 Z" fill="#a78bfa" fill-opacity="0.38" stroke="#e9d5ff" stroke-width="1.8"/>
+        <path d="M10 21 C12 14 16 12 20 12 C24 12 28 14 30 21 C28 26 24 28 20 28 C16 28 12 26 10 21 Z" fill="#f472b6" fill-opacity="0.65"/>
+        <circle cx="20" cy="20" r="4.2" fill="#f8fafc" stroke="#38bdf8" stroke-width="1.3"/>
+      `,
+      starfish: `
+        <path d="M20 5 L23.8 14.5 L34 15.2 L26.2 21.8 L28.6 32 L20 26.4 L11.4 32 L13.8 21.8 L6 15.2 L16.2 14.5 Z" fill="#fb7185" stroke="#fff1f2" stroke-width="1.6" stroke-linejoin="round"/>
+        <circle cx="20" cy="19.5" r="2.4" fill="#881337"/>
+      `,
+      ballgag: `
+        <line x1="4" y1="20" x2="36" y2="20" stroke="#94a3b8" stroke-width="3.2" stroke-linecap="round"/>
+        <circle cx="20" cy="20" r="9.5" fill="#f43f8e" stroke="#fdf2f8" stroke-width="1.8"/>
+        <circle cx="17" cy="17" r="2.2" fill="#fbcfe8" opacity="0.75"/>
+        <circle cx="9" cy="20" r="2.5" fill="none" stroke="#e2e8f0" stroke-width="1.6"/>
+        <circle cx="31" cy="20" r="2.5" fill="none" stroke="#e2e8f0" stroke-width="1.6"/>
+      `,
+      cucumber: `
+        <path d="M10 30 C13 24 19 15 27 9 C29.5 7 32.5 9.5 30.5 12.5 C25 21 19 28 14 32 C11.5 33.5 8.5 32 10 30 Z" fill="#2dd4bf" stroke="#ecfeff" stroke-width="1.6"/>
+        <circle cx="18" cy="22" r="1.1" fill="#0f766e"/>
+        <circle cx="23" cy="16" r="1.1" fill="#0f766e"/>
+        <circle cx="15" cy="27" r="1.1" fill="#0f766e"/>
+        <path d="M28 9 L31 6" stroke="#a7f3d0" stroke-width="1.8" stroke-linecap="round"/>
+      `,
+      heels: `
+        <path d="M9 11 L15 11 L17 22 L28 28 C31 29.5 32 31.5 31 33 L19 33 L15 24 L13 33 L10 33 L11 22 Z" fill="#f472b6" stroke="#fdf2f8" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M16 20 L25 26" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round"/>
+      `,
+      milkjug: `
+        <path d="M12 12 L25 12 L24 16 C27.5 19 28 26 25.5 31 C24.5 32.5 14.5 32.5 13.5 31 C11 26 11.5 19 15 16 L13 13.5 Z" fill="#f8fafc" fill-opacity="0.92" stroke="#38bdf8" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M25.5 16.5 C31.5 16.5 32 25.5 26 26.5" fill="none" stroke="#f472b6" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M14.5 22 C17.5 20.5 21.5 23.5 24.5 22" fill="none" stroke="#bae6fd" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="9.5" cy="15.5" r="1.8" fill="#f8fafc"/>
+      `,
+      lipstick: `
+        <rect x="14" y="21" width="12" height="13" rx="2" fill="#1e293b" stroke="#cbd5e1" stroke-width="1.5"/>
+        <rect x="15.5" y="16" width="9" height="5" fill="#94a3b8"/>
+        <path d="M16.5 16 L16.5 9 C16.5 7 23.5 5 23.5 8.5 L23.5 16 Z" fill="#f43f8e" stroke="#fdf2f8" stroke-width="1.3"/>
+      `,
+      collar: `
+        <ellipse cx="20" cy="18" rx="13" ry="6.5" fill="none" stroke="#e2e8f0" stroke-width="3.2"/>
+        <ellipse cx="20" cy="18" rx="13" ry="6.5" fill="none" stroke="#f43f8e" stroke-width="1.4"/>
+        <circle cx="20" cy="27.5" r="4.8" fill="none" stroke="#38bdf8" stroke-width="2.2"/>
+      `,
+    };
+
+    // =========================================================================
+    // 9 Weighted Slot Symbols, Multipliers & Directives
+    // =========================================================================
+    const SYMBOLS = [
+      {
+        id: 'lucky69',
+        label: 'LUCKY 69',
+        mult: 50,
+        weight: 4,
+        color: '#fde047',
+        tease: 'Double 69 tease! {G} and {R} lock eyes, sip a cold Spaghett, and trade a slow, filthy whisper about what happens when that third 69 drops.',
+        lounge: 'TRIPLE 69 JACKPOT! {G} and {R} tangle up head-to-toe on the velvet cushions for sixty seconds of breathless teasing while the third pours drinks.',
+        spicy: 'GRAND JACKPOT — TRIPLE LUCKY 69! Full inverted 69 sheetlock between {G} and {R} on the gloss-black PVC booth—and the third jumps straight into the mix.',
+        quip: '“DING DING DING!! TRIPLE LUCKY 69!! The whole cabinet is flashing gold—lock the hatch right now!”',
+      },
+      {
+        id: 'oyster',
+        label: 'OYSTER',
+        mult: 20,
+        weight: 7,
+        color: '#c084fc',
+        tease: 'Double Oyster! {G} drops a slow, teasing kiss along {R}’s inner thigh—stopping just shy of the pearl.',
+        lounge: 'TRIPLE OYSTER! Pearl service: {G} kneels in front of {R} on the lounge carpet for slow, unhurried inner-thigh worship.',
+        spicy: 'TRIPLE OYSTER! All-you-can-eat oyster bar: {R} leans back on the black PVC while {G} goes down on them until their knees give out.',
+        quip: '“Three glowing oysters in a row! Five-star table service in Ariana’s Party Ring.”',
+      },
+      {
+        id: 'starfish',
+        label: 'STARFISH',
+        mult: 18,
+        weight: 7,
+        color: '#fb7185',
+        tease: 'Double Starfish! {G} gives {R} a cheeky squeeze and whispers a Third Pillar promise for later.',
+        lounge: 'TRIPLE STARFISH! The Party Ring’s namesake hits! {G} gives {R} a slow, teasing rear-massage over their lingerie.',
+        spicy: 'TRIPLE STARFISH! Docking Bay Special: {R} leans over the black lacquer bar while {G} warms up the almond oil and explores their favourite exit.',
+        quip: '“Triple Party Ring!! Honestly, it’s my cabinet’s signature payout—don’t be shy!”',
+      },
+      {
+        id: 'cucumber',
+        label: 'CUCUMBER',
+        mult: 15,
+        weight: 8,
+        color: '#2dd4bf',
+        tease: 'Double Cucumber! {G} and {R} sit knee-to-knee on the booth, sharing one drink with zero hands allowed.',
+        lounge: 'TRIPLE CUCUMBER! Double-ended energy: {G} and {R} tangle legs on the velvet sofa for a slow, grinding lap tease.',
+        spicy: 'TRIPLE CUCUMBER! Double-dildo special: {G} and {R} lock hips on the gloss-black PVC booth and find a shared rhythm until both lose count.',
+        quip: '“Three cucumbers! Two ends, zero wasted space—sharing really is caring.”',
+      },
+      {
+        id: 'ballgag',
+        label: 'BALL GAG',
+        mult: 12,
+        weight: 8,
+        color: '#f43f8e',
+        tease: 'Double Ball Gag! {R} isn’t allowed to talk back until the next spin finishes.',
+        lounge: 'TRIPLE BALL GAG! Silence in the lounge: {R} stays completely mute for two minutes while {G} whispers filthy dares in their ear.',
+        spicy: 'TRIPLE BALL GAG! Quiet on set: {R} takes the neon-pink ball gag on the PVC booth while {G} teases them mercilessly—muffled whimpers only.',
+        quip: '“Triple Ball Gag! Way cleaner than muting comms, right Zell?”',
+      },
+      {
+        id: 'milkjug',
+        label: 'MILK JUG',
+        mult: 10,
+        weight: 9,
+        color: '#bae6fd',
+        tease: 'Double Milk Jug! {R} climbs into {G}’s lap for a quick chest-to-chest squeeze before the next pull.',
+        lounge: 'TRIPLE MILK JUG! Milky Way Mixing: {G} pulls {R} into their lap for slow, teasing chest worship and whispered confessions.',
+        spicy: 'TRIPLE MILK JUG! Lactation fun straight from the tap: {R} straddles {G} on the PVC cushions while {G} teases and tastes every last drop.',
+        quip: '“Triple Milk Jug! Put that on the drinks board right next to the Spaghetts.”',
+      },
+      {
+        id: 'collar',
+        label: 'PVC COLLAR',
+        mult: 8,
+        weight: 10,
+        color: '#38bdf8',
+        tease: 'Double Collar! {R} has to call {G} “Ma’am” for the next spin.',
+        lounge: 'TRIPLE PVC COLLAR! Sunny-dom takes over: {R} clips on the O-ring collar and obeys {G}’s next two lounge orders.',
+        spicy: 'TRIPLE PVC COLLAR! {G} fastens the gloss-black collar on {R} and directs every touch, position, and pace for the next round—no arguing.',
+        quip: '“Triple Collar! Good girl. That silver O-ring catches the neon so nicely.”',
+      },
+      {
+        id: 'heels',
+        label: 'HIGH HEELS',
+        mult: 6,
+        weight: 11,
+        color: '#f472b6',
+        tease: 'Double Heels! {R} props one silver heel on {G}’s knee while they spin again.',
+        lounge: 'TRIPLE HIGH HEELS! {R} kicks back on the PVC booth while {G} traces kisses from chrome ankle strap to knee—heels stay firmly on.',
+        spicy: 'TRIPLE HIGH HEELS! Full heel & foot worship: {G} worships every inch from chrome stiletto to bare toes until {R} squirms.',
+        quip: '“Triple Silver Heels! Rule #1 of The Pink Eclipse: heels NEVER come off.”',
+      },
+      {
+        id: 'lipstick',
+        label: 'LIPSTICK',
+        mult: 5,
+        weight: 12,
+        color: '#fb7185',
+        tease: 'Double Lipstick! {G} plants a neon-pink kiss mark right on {R}’s cheek or collarbone.',
+        lounge: 'TRIPLE LIPSTICK! Mark your territory: {G} leaves three fresh Pink Eclipse gloss marks wherever they pick on {R}.',
+        spicy: 'TRIPLE LIPSTICK! {G} paints a trail of neon-pink kiss marks from {R}’s collarbones all the way down between their thighs.',
+        quip: '“Triple Lipstick! Hold still—let me check if that shade matches the booth.”',
+      },
+    ];
+
+    const PLAYERS = ['Zell', 'Yazra', 'Ari'];
+
+    // Build weighted pool for authentic fruit-machine odds
+    const WEIGHTED_POOL = [];
+    SYMBOLS.forEach((sym, idx) => {
+      for (let i = 0; i < sym.weight; i++) WEIGHTED_POOL.push(idx);
+    });
+
+    // =========================================================================
+    // Game State
+    // =========================================================================
+    let credits = 500;
+    let currentBet = 25;
+    let soundOn = true;
+    let spicyMode = true;
+    let selectedHotSeat = 'auto';
+    let isSpinning = false;
+
+    // Current center symbol indices for the 3 reels (start on Lucky 69!)
+    let reelIndices = [0, 0, 0];
+    let holdAvailable = false;
+    let heldReels = [false, false, false];
+    let spinLog = [];
+    let bulbPhase = 0;
+
+    // =========================================================================
+    // Synthesized Audio (Reel Ticks, Clunks, Fanfare + Shared Lounge Deck)
+    // =========================================================================
+    let sfxSynth = null;
+    let clunkSynth = null;
+    let currentTrack = 'off';
+    let musicMaster = null;
+    let activeMusicNodes = [];
+    let activeMusicLoops = [];
+
+    function initSfx() {
+      if (!soundOn || typeof Tone === 'undefined') return;
+      try {
+        if (Tone.context.state !== 'running') Tone.start();
+        if (!sfxSynth) {
+          sfxSynth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.015, decay: 0.22, sustain: 0.08, release: 0.45 },
+          }).toDestination();
+          sfxSynth.volume.value = -9;
+        }
+        if (!clunkSynth) {
+          clunkSynth = new Tone.MembraneSynth({
+            pitchDecay: 0.015,
+            octaves: 3,
+            envelope: { attack: 0.001, decay: 0.055, sustain: 0, release: 0.02 },
+          }).toDestination();
+          clunkSynth.volume.value = -10;
+        }
+      } catch (_err) {}
+    }
+
+    function playReelTick() {
+      if (!soundOn || !clunkSynth) return;
+      try { clunkSynth.triggerAttackRelease('E5', '64n'); } catch (_e) {}
+    }
+
+    function playReelStop(reelIdx) {
+      if (!soundOn || !clunkSynth) return;
+      try {
+        const notes = ['C3', 'E3', 'G3'];
+        clunkSynth.triggerAttackRelease(notes[reelIdx] || 'C3', '16n');
+      } catch (_e) {}
+    }
+
+    function playWinFanfare(level) {
+      if (!soundOn || !sfxSynth) return;
+      try {
+        const now = Tone.now();
+        if (level === 'jackpot') {
+          sfxSynth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+          sfxSynth.triggerAttackRelease(['D5', 'F#5', 'A5'], '8n', now + 0.12);
+          sfxSynth.triggerAttackRelease(['E5', 'G#5', 'B5'], '8n', now + 0.24);
+          sfxSynth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '2n', now + 0.36);
+        } else if (level === 'triple') {
+          sfxSynth.triggerAttackRelease(['F4', 'A4', 'C5'], '8n', now);
+          sfxSynth.triggerAttackRelease(['G4', 'B4', 'D5', 'G5'], '4n', now + 0.13);
+        } else if (level === 'pair') {
+          sfxSynth.triggerAttackRelease(['A4', 'C#5'], '16n', now);
+          sfxSynth.triggerAttackRelease(['E5'], '8n', now + 0.09);
+        }
+      } catch (_e) {}
+    }
+
+    function stopLoungeMusic() {
+      try {
+        if (typeof Tone !== 'undefined') {
+          Tone.Transport.stop();
+          Tone.Transport.cancel(0);
+        }
+        activeMusicLoops.forEach((l) => { try { l.stop(); l.dispose(); } catch (_e) {} });
+        activeMusicNodes.forEach((n) => { try { n.dispose(); } catch (_e) {} });
+      } catch (_err) {}
+      activeMusicLoops = [];
+      activeMusicNodes = [];
+    }
+
+    async function setLoungeTrack(trackId) {
+      currentTrack = trackId;
+      stopLoungeMusic();
+
+      const statusEl = document.getElementById('music-status');
+      const eqEl = document.getElementById('eq-indicator');
+
+      if (trackId === 'off' || typeof Tone === 'undefined') {
+        statusEl.textContent = 'Muted';
+        statusEl.className = 'text-slate-500 normal-case tracking-normal';
+        eqEl.classList.add('hidden');
+        return;
+      }
+
+      try {
+        await Tone.start();
+        if (!musicMaster) musicMaster = new Tone.Gain(0.26).toDestination();
+        const reverb = new Tone.Reverb({ decay: 3.0, wet: 0.34 }).connect(musicMaster);
+        const delay = new Tone.FeedbackDelay('8n.', 0.24).connect(reverb);
+        activeMusicNodes.push(reverb, delay);
+
+        if (trackId === 'petal') {
+          Tone.Transport.bpm.value = 90;
+          const pad = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.8, decay: 0.5, sustain: 0.65, release: 2.0 },
+          }).connect(reverb);
+          pad.volume.value = -10;
+          const pluck = new Tone.Synth({
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.02, decay: 0.3, sustain: 0.05, release: 0.6 },
+          }).connect(delay);
+          pluck.volume.value = -13;
+          const kick = new Tone.MembraneSynth({
+            pitchDecay: 0.04, octaves: 4,
+            envelope: { attack: 0.005, decay: 0.18, sustain: 0, release: 0.1 },
+          }).connect(musicMaster);
+          kick.volume.value = -12;
+          activeMusicNodes.push(pad, pluck, kick);
+
+          const chords = [['F3','A3','C4','E4'],['D3','F3','A3','C4'],['Bb2','D3','F3','A3'],['C3','E3','G3','B3']];
+          let cIdx = 0;
+          activeMusicLoops.push(
+            new Tone.Loop((t) => { pad.triggerAttackRelease(chords[cIdx++ % chords.length], '1m', t); }, '1m').start(0),
+            new Tone.Sequence((t, n) => { pluck.triggerAttackRelease(n, '8n', t); }, ['A4','C5','E5','G5','E5','C5','A4','F4'], '4n').start(0),
+            new Tone.Loop((t) => { kick.triggerAttackRelease('C1', '8n', t); }, '2n').start(0)
+          );
+          statusEl.textContent = 'Petal Loop (90 BPM)';
+          statusEl.className = 'text-pink-300 normal-case tracking-normal';
+        } else if (trackId === 'veloura') {
+          Tone.Transport.bpm.value = 116;
+          const filter = new Tone.Filter(520, 'lowpass').connect(musicMaster);
+          const bass = new Tone.MonoSynth({
+            oscillator: { type: 'sawtooth' },
+            envelope: { attack: 0.01, decay: 0.16, sustain: 0.25, release: 0.12 },
+          }).connect(filter);
+          bass.volume.value = -9;
+          const kick = new Tone.MembraneSynth({
+            pitchDecay: 0.03, octaves: 5,
+            envelope: { attack: 0.001, decay: 0.22, sustain: 0, release: 0.08 },
+          }).connect(musicMaster);
+          kick.volume.value = -6;
+          const stab = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'sawtooth' },
+            envelope: { attack: 0.02, decay: 0.25, sustain: 0.1, release: 0.4 },
+          }).connect(delay);
+          stab.volume.value = -16;
+          activeMusicNodes.push(filter, bass, kick, stab);
+
+          activeMusicLoops.push(
+            new Tone.Sequence((t, n) => { bass.triggerAttackRelease(n, '16n', t); }, ['A1','A1','A2','A1','G1','G1','F1','E1'], '8n').start(0),
+            new Tone.Loop((t) => { kick.triggerAttackRelease('C1', '8n', t); }, '4n').start(0),
+            new Tone.Loop((t) => { stab.triggerAttackRelease(['A3','C4','E4'], '8n', t); }, '1m').start('2n')
+          );
+          statusEl.textContent = 'VELOURA Sub-Bass EBM (116 BPM)';
+          statusEl.className = 'text-purple-300 normal-case tracking-normal';
+        } else if (trackId === 'milkyway') {
+          Tone.Transport.bpm.value = 104;
+          const synthBass = new Tone.Synth({
+            oscillator: { type: 'fmsawtooth' },
+            envelope: { attack: 0.01, decay: 0.2, sustain: 0.35, release: 0.2 },
+          }).connect(new Tone.Filter(680, 'lowpass').connect(musicMaster));
+          synthBass.volume.value = -10;
+          const bell = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.015, decay: 0.35, sustain: 0.12, release: 0.9 },
+          }).connect(delay);
+          bell.volume.value = -11;
+          const kick = new Tone.MembraneSynth({
+            pitchDecay: 0.035, octaves: 4,
+            envelope: { attack: 0.002, decay: 0.18, sustain: 0, release: 0.08 },
+          }).connect(musicMaster);
+          kick.volume.value = -9;
+          activeMusicNodes.push(synthBass, bell, kick);
+
+          activeMusicLoops.push(
+            new Tone.Sequence((t, n) => { synthBass.triggerAttackRelease(n, '8n', t); }, ['C2','C2','G2','C2','A1','A1','E2','A1','F1','F1','C2','F1','G1','G1','D2','G1'], '8n').start(0),
+            new Tone.Sequence((t, n) => { if (n) bell.triggerAttackRelease(n, '8n', t); }, ['E4',null,'G4','B4','C5',null,'B4','G4','A4',null,'C5','E5','D5',null,'B4','G4'], '8n').start(0),
+            new Tone.Loop((t) => { kick.triggerAttackRelease('C1', '8n', t); }, '4n').start(0)
+          );
+          statusEl.textContent = 'Milky Way Mixing (104 BPM)';
+          statusEl.className = 'text-cyan-300 normal-case tracking-normal';
+        }
+
+        Tone.Transport.start();
+        eqEl.classList.remove('hidden');
+      } catch (_err) {
+        statusEl.textContent = 'Audio blocked — tap again';
+        eqEl.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // Rendering Helpers (Reels, Bulbs, Paytable, Directives)
+    // =========================================================================
+    function buildMarqueeBulbs() {
+      const wrap = document.getElementById('marquee-bulbs');
+      wrap.innerHTML = Array.from({ length: 16 }, (_, i) => {
+        const col = i % 2 === 0 ? '#f43f8e' : '#38bdf8';
+        return `<span class="marquee-bulb w-2 h-2 rounded-full transition-opacity duration-200" data-idx="${i}" style="background:${col}; box-shadow: 0 0 8px ${col};"></span>`;
+      }).join('');
+    }
+
+    function animateBulbs() {
+      bulbPhase = (bulbPhase + 1) % 2;
+      document.querySelectorAll('.marquee-bulb').forEach((b) => {
+        const lit = (Number(b.dataset.idx) + bulbPhase) % 2 === 0;
+        b.style.opacity = lit ? '1' : '0.28';
+      });
+    }
+
+    function renderReel(reelIdx, centerSymIdx, bounced = false) {
+      const el = document.getElementById(`reel-${reelIdx}`);
+      const len = SYMBOLS.length;
+      const topIdx = (centerSymIdx - 1 + len) % len;
+      const botIdx = (centerSymIdx + 1) % len;
+
+      const sTop = SYMBOLS[topIdx];
+      const sMid = SYMBOLS[centerSymIdx];
+      const sBot = SYMBOLS[botIdx];
+
+      el.innerHTML = `
+        <div class="reel-slot slot-dim">
+          <svg viewBox="0 0 40 40" class="w-10 h-10">${ICONS[sTop.id]}</svg>
+        </div>
+        <div class="reel-slot slot-center ${bounced ? 'reel-landed' : ''}">
+          <svg viewBox="0 0 40 40" class="w-12 h-12 sm:w-14 sm:h-14 drop-shadow-[0_0_10px_rgba(244,63,142,0.45)]">${ICONS[sMid.id]}</svg>
+          <span class="font-mono text-[9px] font-bold tracking-wider mt-0.5" style="color:${sMid.color}">${sMid.label}</span>
+        </div>
+        <div class="reel-slot slot-dim">
+          <svg viewBox="0 0 40 40" class="w-10 h-10">${ICONS[sBot.id]}</svg>
+        </div>
+      `;
+    }
+
+    function buildPaytable() {
+      const grid = document.getElementById('paytable-grid');
+      grid.innerHTML = SYMBOLS.map(
+        (s) => `
+        <div class="p-2 rounded-xl bg-space-950/80 border border-slate-800/80 flex items-center gap-2">
+          <svg viewBox="0 0 40 40" class="w-7 h-7 shrink-0">${ICONS[s.id]}</svg>
+          <div class="min-w-0 font-mono leading-tight">
+            <div class="text-[9px] text-slate-300 truncate">${s.label}</div>
+            <div class="text-[10px] font-bold" style="color:${s.color}">${s.mult}×</div>
+          </div>
+        </div>
+      `
+      ).join('');
+    }
+
+    function renderIconBox(symId) {
+      document.getElementById('result-icon-box').innerHTML =
+        `<svg viewBox="0 0 40 40" class="w-10 h-10">${ICONS[symId] || ICONS.lucky69}</svg>`;
+    }
+
+    function pickPair() {
+      const receiver =
+        selectedHotSeat === 'auto'
+          ? PLAYERS[Math.floor(Math.random() * PLAYERS.length)]
+          : selectedHotSeat;
+      const others = PLAYERS.filter((p) => p !== receiver);
+      const giver = others[Math.floor(Math.random() * others.length)];
+      return { giver, receiver };
+    }
+
+    function updateCreditsUi() {
+      document.getElementById('credits-val').textContent = credits.toLocaleString();
+      document.getElementById('btn-spin').textContent = isSpinning
+        ? '✦ REELS SPINNING... ✦'
+        : `✦ PULL LEVER (${currentBet} CR) ✦`;
+      document.getElementById('btn-refill').classList.toggle('hidden', credits >= currentBet);
+    }
+
+    function updateHoldUi() {
+      for (let i = 0; i < 3; i++) {
+        const btn = document.getElementById(`hold-${i}`);
+        const win = document.getElementById(`reel-${i}`);
+        btn.disabled = !holdAvailable || isSpinning;
+        btn.classList.remove('hold-ready', 'hold-active');
+        win.classList.remove('reel-held');
+
+        if (heldReels[i]) {
+          btn.classList.add('hold-active');
+          btn.textContent = `HELD ✓`;
+          win.classList.add('reel-held');
+        } else if (holdAvailable && !isSpinning) {
+          btn.classList.add('hold-ready');
+          btn.textContent = `HOLD ${i + 1}`;
+        } else {
+          btn.textContent = `HOLD ${i + 1}`;
+        }
+      }
+    }
+
+    function setBanner(text, tone = 'neutral') {
+      const el = document.getElementById('slot-banner');
+      el.textContent = text;
+      const tones = {
+        neutral: 'bg-space-950/90 border-pink-500/30 text-pink-100',
+        win: 'bg-cyan-950/75 border-cyan-400/65 text-cyan-100 shadow-[0_0_20px_rgba(56,189,248,0.28)]',
+        jackpot: 'bg-amber-950/75 border-amber-400/80 text-amber-100 shadow-[0_0_28px_rgba(251,191,36,0.45)]',
+        miss: 'bg-space-950/85 border-slate-800 text-slate-400',
+      };
+      el.className = `w-full text-center px-3 py-2 rounded-xl border font-mono text-xs tracking-wide transition-all ${tones[tone] || tones.neutral}`;
+    }
+
+    function appendLog(symIds, label, badge, tone) {
+      spinLog.unshift({ symIds, label, badge, tone });
+      if (spinLog.length > 20) spinLog.pop();
+      document.getElementById('log-count').textContent = spinLog.length;
+      const wrap = document.getElementById('spin-log');
+      wrap.innerHTML = spinLog
+        .map((item) => {
+          const badgeCls =
+            item.tone === 'jackpot'
+              ? 'bg-amber-500/20 text-amber-200 border-amber-400/50'
+              : item.tone === 'win'
+              ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
+              : 'bg-slate-800/80 text-slate-400 border-slate-700';
+          return `
+            <div class="px-2.5 py-2 rounded-xl bg-space-950/80 border border-slate-800/80 flex items-center justify-between gap-2 font-mono text-[11px]">
+              <div class="flex items-center gap-1.5 min-w-0">
+                ${item.symIds.map((id) => `<svg viewBox="0 0 40 40" class="w-5 h-5 shrink-0">${ICONS[id]}</svg>`).join('')}
+                <span class="text-slate-200 truncate ml-1">${item.label}</span>
+              </div>
+              <span class="shrink-0 px-1.5 py-0.5 rounded border text-[9px] ${badgeCls}">${item.badge}</span>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // =========================================================================
+    // Slot Spin Physics & Payout Resolution
+    // =========================================================================
+    function pickRandomSymbolIdx() {
+      return WEIGHTED_POOL[Math.floor(Math.random() * WEIGHTED_POOL.length)];
+    }
+
+    function spinSlots() {
+      if (isSpinning) return;
+      initSfx();
+
+      if (credits < currentBet) {
+        setBanner('OUT OF CREDITS — TAP +500 CR ABOVE TO RELOAD!', 'miss');
+        return;
+      }
+
+      credits -= currentBet;
+      isSpinning = true;
+      document.getElementById('slot-chassis').classList.remove('jackpot-active');
+      for (let i = 0; i < 3; i++) document.getElementById(`reel-${i}`).classList.remove('reel-win');
+
+      const btnSpin = document.getElementById('btn-spin');
+      btnSpin.disabled = true;
+      updateCreditsUi();
+
+      // Determine final symbols (keep held reels locked!)
+      const finalIndices = [0, 1, 2].map((i) => (heldReels[i] ? reelIndices[i] : pickRandomSymbolIdx()));
+      const wasHeld = [...heldReels];
+
+      // Clear holds for next spin
+      holdAvailable = false;
+      heldReels = [false, false, false];
+      updateHoldUi();
+
+      setBanner('REELS IN MOTION — EYES ON THE PAYLINE!', 'neutral');
+
+      // Dramatic suspense: if reel 0 and reel 1 match, stretch reel 2 stop time!
+      const suspense = finalIndices[0] === finalIndices[1] && !wasHeld[2];
+      const stopDelays = [720, 1220, suspense ? 2100 : 1680];
+
+      const intervals = [];
+      let stoppedCount = 0;
+
+      for (let r = 0; r < 3; r++) {
+        if (wasHeld[r]) {
+          stoppedCount++;
+          continue;
+        }
+        let cursor = reelIndices[r];
+        intervals[r] = setInterval(() => {
+          cursor = (cursor + 1) % SYMBOLS.length;
+          renderReel(r, cursor, false);
+          if (r === 2 || (r === 1 && wasHeld[2])) playReelTick();
+        }, 68);
+
+        setTimeout(() => {
+          clearInterval(intervals[r]);
+          reelIndices[r] = finalIndices[r];
+          renderReel(r, finalIndices[r], true);
+          playReelStop(r);
+          stoppedCount++;
+
+          if (stoppedCount === 3) {
+            resolveSpin(finalIndices, wasHeld.some(Boolean));
+          }
+        }, stopDelays[r]);
+      }
+
+      // Edge case if all 3 were somehow held (prevented by UI, but safe fallback)
+      if (stoppedCount === 3) {
+        resolveSpin(finalIndices, true);
+      }
+    }
+
+    function resolveSpin(indices, usedHold) {
+      isSpinning = false;
+      document.getElementById('btn-spin').disabled = false;
+
+      const s0 = SYMBOLS[indices[0]];
+      const s1 = SYMBOLS[indices[1]];
+      const s2 = SYMBOLS[indices[2]];
+      const pair = pickPair();
+
+      const formatText = (str) =>
+        str
+          .replace(/\{G\}/g, `<strong class="text-pink-300">${pair.giver}</strong>`)
+          .replace(/\{R\}/g, `<strong class="text-cyan-300">${pair.receiver}</strong>`);
+
+      if (indices[0] === indices[1] && indices[1] === indices[2]) {
+        // TRIPLE MATCH!
+        const payout = currentBet * s0.mult;
+        credits += payout;
+        const isJackpot = s0.id === 'lucky69';
+
+        for (let i = 0; i < 3; i++) document.getElementById(`reel-${i}`).classList.add('reel-win');
+        if (isJackpot) document.getElementById('slot-chassis').classList.add('jackpot-active');
+
+        playWinFanfare(isJackpot ? 'jackpot' : 'triple');
+        renderIconBox(s0.id);
+
+        document.getElementById('payout-badge').textContent = isJackpot ? `JACKPOT +${payout} CR` : `3× WIN +${payout} CR`;
+        document.getElementById('result-title').textContent = `TRIPLE ${s0.label}!`;
+        document.getElementById('result-pair').textContent = `${pair.giver.toUpperCase()}  ➔  ${pair.receiver.toUpperCase()}`;
+        document.getElementById('result-prompt').innerHTML = formatText(spicyMode ? s0.spicy : s0.lounge);
+        document.getElementById('ari-quote').textContent = s0.quip;
+
+        setBanner(
+          isJackpot
+            ? `★ GRAND JACKPOT! TRIPLE LUCKY 69 — WON ${payout} CR! ★`
+            : `✦ TRIPLE ${s0.label}! WON ${payout} CR — CHECK DIRECTIVE! ✦`,
+          isJackpot ? 'jackpot' : 'win'
+        );
+        appendLog([s0.id, s1.id, s2.id], `Triple ${s0.label}`, `+${payout} CR`, isJackpot ? 'jackpot' : 'win');
+      } else if (indices[0] === indices[1] || indices[1] === indices[2] || indices[0] === indices[2]) {
+        // DOUBLE MATCH (TEASE WIN + CHANCE FOR BRITISH FRUIT-MACHINE HOLD!)
+        const matchSym = indices[0] === indices[1] ? s0 : indices[1] === indices[2] ? s1 : s0;
+        const payout = Math.round(currentBet * 1.5);
+        credits += payout;
+
+        // Highlight matching reels
+        if (indices[0] === indices[1]) {
+          document.getElementById('reel-0').classList.add('reel-win');
+          document.getElementById('reel-1').classList.add('reel-win');
+        } else if (indices[1] === indices[2]) {
+          document.getElementById('reel-1').classList.add('reel-win');
+          document.getElementById('reel-2').classList.add('reel-win');
+        } else {
+          document.getElementById('reel-0').classList.add('reel-win');
+          document.getElementById('reel-2').classList.add('reel-win');
+        }
+
+        // Offer HOLD after a pair (unless player just used HOLD on this spin)
+        if (!usedHold && Math.random() < 0.72) {
+          holdAvailable = true;
+        }
+
+        playWinFanfare('pair');
+        renderIconBox(matchSym.id);
+        document.getElementById('payout-badge').textContent = `2× TEASE +${payout} CR`;
+        document.getElementById('result-title').textContent = `DOUBLE ${matchSym.label} TEASE`;
+        document.getElementById('result-pair').textContent = `${pair.giver.toUpperCase()}  ➔  ${pair.receiver.toUpperCase()}`;
+        document.getElementById('result-prompt').innerHTML = formatText(matchSym.tease);
+        document.getElementById('ari-quote').textContent = holdAvailable
+          ? `“Ooh, two ${matchSym.label}s! Your HOLD buttons just lit up—lock ’em in and chase the triple, babe!”`
+          : `“Cute pair of ${matchSym.label}s! +${payout} CR back in the tray and a little lounge tease.”`;
+
+        setBanner(
+          holdAvailable
+            ? `2× ${matchSym.label} (+${payout} CR) — ★ HOLD LIGHTS ACTIVE! LOCK UP TO 2 REELS! ★`
+            : `2× ${matchSym.label} TEASE — WON ${payout} CR!`,
+          'win'
+        );
+        appendLog([s0.id, s1.id, s2.id], `2× ${matchSym.label}`, `+${payout} CR`, 'win');
+      } else {
+        // MISS — still offer occasional random HOLD on a miss
+        if (!usedHold && Math.random() < 0.25) {
+          holdAvailable = true;
+        }
+        document.getElementById('payout-badge').textContent = 'NO MATCH';
+        document.getElementById('ari-quote').textContent = holdAvailable
+          ? `“No match this time, but the HOLD lights just flickered on—lock your favourite symbol for the next pull!”`
+          : `“Swing and a miss, babe! Sip your Spaghett and pull the lever again.”`;
+        setBanner(
+          holdAvailable
+            ? 'NO MATCH — ★ LUCKY HOLD ACTIVATED! LOCK UP TO 2 REELS ★'
+            : 'NO MATCH — PULL AGAIN FOR TRIPLE 69s!',
+          'miss'
+        );
+        appendLog([s0.id, s1.id, s2.id], 'No match', `-${currentBet}`, 'miss');
+      }
+
+      updateCreditsUi();
+      updateHoldUi();
+    }
+
+    // =========================================================================
+    // Event Wiring
+    // =========================================================================
+    document.getElementById('btn-spin').addEventListener('click', spinSlots);
+
+    // Spacebar shortcut to pull lever
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && document.activeElement.tagName !== 'BUTTON') {
+        e.preventDefault();
+        spinSlots();
+      }
+    });
+
+    // Classic HOLD buttons (allow holding up to 2 reels so at least 1 spins)
+    for (let i = 0; i < 3; i++) {
+      document.getElementById(`hold-${i}`).addEventListener('click', () => {
+        if (!holdAvailable || isSpinning) return;
+        initSfx();
+        const heldCount = heldReels.filter(Boolean).length;
+        if (!heldReels[i] && heldCount >= 2) {
+          setBanner('MAX 2 REELS CAN BE HELD — LEAVE ONE REEL TO SPIN!', 'neutral');
+          return;
+        }
+        heldReels[i] = !heldReels[i];
+        playReelTick();
+        updateHoldUi();
+      });
+    }
+
+    document.querySelectorAll('.bet-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (isSpinning) return;
+        document.querySelectorAll('.bet-btn').forEach((b) => {
+          b.classList.remove('pill-active');
+          b.classList.add('text-slate-300', 'bg-space-950');
+        });
+        btn.classList.add('pill-active');
+        btn.classList.remove('text-slate-300', 'bg-space-950');
+        currentBet = Number(btn.dataset.bet);
+        updateCreditsUi();
+      });
+    });
+
+    document.getElementById('btn-refill').addEventListener('click', () => {
+      credits += 500;
+      setBanner('HOUSE COMP: +500 CREDITS LOADED BY HOLO-ARI!', 'win');
+      updateCreditsUi();
+    });
+
+    document.querySelectorAll('.player-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.player-btn').forEach((b) => {
+          b.classList.remove('pill-active');
+          b.classList.add('text-slate-400');
+        });
+        btn.classList.add('pill-active');
+        btn.classList.remove('text-slate-400');
+        selectedHotSeat = btn.dataset.player;
+      });
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+    });
+
+    document.getElementById('btn-mode').addEventListener('click', (e) => {
+      spicyMode = !spicyMode;
+      e.target.textContent = spicyMode ? '🔥 MODE: 22:00 BOLTED' : '🍸 MODE: LOUNGE CHEEKY';
+    });
+
+    document.getElementById('btn-clear-log').addEventListener('click', () => {
+      spinLog = [];
+      document.getElementById('log-count').textContent = '0';
+      document.getElementById('spin-log').innerHTML = `<div class="text-xs text-slate-500 italic py-2 text-center">No spins yet.</div>`;
+    });
+
+    // Lounge Music Deck switcher
+    document.querySelectorAll('.music-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.music-btn').forEach((b) => {
+          b.classList.remove('pill-active');
+          b.classList.add('text-slate-400');
+        });
+        btn.classList.add('pill-active');
+        btn.classList.remove('text-slate-400');
+        setLoungeTrack(btn.dataset.track);
+      });
+    });
+
+    // Initialize strictly on window load
+    window.onload = function () {
+      buildMarqueeBulbs();
+      buildPaytable();
+      renderReel(0, 0, false);
+      renderReel(1, 0, false);
+      renderReel(2, 0, false);
+      renderIconBox('lucky69');
+      updateCreditsUi();
+      updateHoldUi();
+      setInterval(animateBulbs, 420);
+    };
+  </script>
+</body>
+</html>

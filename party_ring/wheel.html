@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wheel of Whoredom // The Pink Eclipse</title>
+  <!-- Inline SVG Neon Wheel Favicon -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2305060c'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23f43f8e' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%2338bdf8'/%3E%3Cline x1='32' y1='10' x2='32' y2='54' stroke='%23f472b6' stroke-width='2'/%3E%3Cline x1='10' y1='32' x2='54' y2='32' stroke='%23f472b6' stroke-width='2'/%3E%3C/svg%3E"
+  />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tone.js for synthesized peg ticks & win chimes (no external audio URLs) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Google Fonts: Syne (neon marquee), Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Syne', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            space: {
+              950: '#04050a',
+              900: '#090c18',
+              800: '#12172b',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html {
+      scrollbar-gutter: stable;
+    }
+
+    body {
+      background-color: #04050a;
+      background-image:
+        radial-gradient(circle at 18% 15%, rgba(244, 63, 142, 0.14), transparent 38%),
+        radial-gradient(circle at 82% 80%, rgba(56, 189, 248, 0.11), transparent 40%),
+        radial-gradient(circle at 50% 45%, rgba(168, 85, 247, 0.08), transparent 55%);
+      color: #e2e8f0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Dark neon scrollbars */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(244, 114, 182, 0.4) rgba(4, 5, 10, 0.8);
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(4, 5, 10, 0.8);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(244, 114, 182, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(244, 114, 182, 0.7);
+    }
+
+    /* Glass console panel */
+    .holo-panel {
+      background: rgba(9, 12, 24, 0.82);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(244, 114, 182, 0.22);
+      box-shadow:
+        0 24px 64px rgba(0, 0, 0, 0.7),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* Holographic neon title glow */
+    .neon-title {
+      text-shadow:
+        0 0 14px rgba(244, 63, 142, 0.65),
+        0 0 32px rgba(244, 63, 142, 0.35);
+    }
+
+    /* Styled game button with bubble/gradient glow */
+    .spin-btn {
+      background: linear-gradient(135deg, #f43f8e 0%, #c026d3 52%, #7c3aed 100%);
+      box-shadow:
+        0 0 28px rgba(244, 63, 142, 0.48),
+        0 8px 20px rgba(0, 0, 0, 0.5),
+        inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      transition: transform 140ms ease, box-shadow 200ms ease, filter 180ms ease;
+    }
+    .spin-btn:hover:not(:disabled) {
+      filter: brightness(1.1);
+      box-shadow:
+        0 0 38px rgba(244, 63, 142, 0.72),
+        0 10px 24px rgba(0, 0, 0, 0.55),
+        inset 0 1px 2px rgba(255, 255, 255, 0.45);
+      transform: translateY(-1px);
+    }
+    .spin-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.98);
+    }
+    .spin-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      filter: saturate(0.7);
+    }
+
+    /* Pill active state */
+    .pill-active {
+      background: linear-gradient(135deg, rgba(244, 63, 142, 0.28), rgba(139, 92, 246, 0.26));
+      border-color: rgba(244, 114, 182, 0.65);
+      color: #fdf2f8;
+      box-shadow: 0 0 14px rgba(244, 63, 142, 0.22);
+    }
+
+    /* Pointer flapper kick animation */
+    #wheel-pointer {
+      transform-origin: 50% 14%;
+      transition: transform 65ms ease-out;
+    }
+
+    /* Subtle holographic scanline sheen over the wheel */
+    .holo-grid {
+      background-image:
+        radial-gradient(circle at 50% 50%, rgba(244, 63, 142, 0.12), transparent 64%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(56, 189, 248, 0.03) 0px,
+          rgba(56, 189, 248, 0.03) 1px,
+          transparent 1px,
+          transparent 4px
+        );
+    }
+
+    @keyframes resultPop {
+      0% { opacity: 0; transform: scale(0.95) translateY(6px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .result-pop {
+      animation: resultPop 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Subtle animated equalizer bars for the lounge music deck */
+    @keyframes eqPulse {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar {
+      transform-origin: bottom;
+      animation: eqPulse 0.9s ease-in-out infinite;
+    }
+    .eq-bar:nth-child(2) { animation-delay: 0.2s; animation-duration: 0.75s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.4s; animation-duration: 1.05s; }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-pink-500/30 selection:text-pink-100">
+
+  <div class="min-h-screen w-full max-w-6xl mx-auto px-3 py-5 sm:px-6 sm:py-8 flex flex-col gap-5">
+
+    <!-- Header -->
+    <header class="holo-panel rounded-3xl px-5 py-4 sm:px-7 sm:py-5 flex flex-col gap-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="w-2.5 h-2.5 rounded-full bg-pink-400 shadow-[0_0_12px_#f472b6]"></span>
+            <span class="font-mono text-[11px] uppercase tracking-[0.22em] text-cyan-300/85">
+              HOLO-ARI PRESENTS // THE PINK ECLIPSE
+            </span>
+          </div>
+          <h1 class="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white neon-title">
+            WHEEL OF <span class="text-pink-400">WHOREDOM</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Holographic lounge roulette &middot; Spin to assign dares across Zell, Yazra &amp; Ari
+          </p>
+        </div>
+
+        <!-- Top Utility Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btn-sound"
+            type="button"
+            class="px-3.5 py-2.5 rounded-xl font-mono text-xs font-medium text-cyan-200 bg-cyan-950/50 border border-cyan-500/35 hover:bg-cyan-900/50 transition-all cursor-pointer active:scale-95"
+          >
+            🔊 SFX: ON
+          </button>
+          <button
+            id="btn-mode"
+            type="button"
+            class="px-3.5 py-2.5 rounded-xl font-mono text-xs font-medium text-pink-200 bg-pink-950/50 border border-pink-500/40 hover:bg-pink-900/50 transition-all cursor-pointer active:scale-95"
+          >
+            🔥 MODE: 22:00 BOLTED
+          </button>
+        </div>
+      </div>
+
+      <!-- Lounge Music Deck (Synthesized Pink Eclipse Tracks) -->
+      <div class="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-slate-400">
+          <span id="eq-indicator" class="hidden inline-flex items-end gap-0.5 h-3 mr-0.5" aria-hidden="true">
+            <span class="eq-bar w-0.5 h-3 bg-pink-400 rounded-full"></span>
+            <span class="eq-bar w-0.5 h-3 bg-cyan-300 rounded-full"></span>
+            <span class="eq-bar w-0.5 h-3 bg-purple-400 rounded-full"></span>
+          </span>
+          <span>♪ LOUNGE DECK:</span>
+          <span id="music-status" class="text-slate-500 normal-case tracking-normal">Muted</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Lounge Music Selection">
+          <button type="button" data-track="off" class="music-btn pill-active px-3 py-1.5 rounded-xl font-mono text-[11px] border border-slate-700/70 transition-all cursor-pointer">
+            Off
+          </button>
+          <button type="button" data-track="petal" class="music-btn px-3 py-1.5 rounded-xl font-mono text-[11px] text-slate-400 border border-slate-700/70 hover:text-slate-100 transition-all cursor-pointer">
+            Petal Loop
+          </button>
+          <button type="button" data-track="veloura" class="music-btn px-3 py-1.5 rounded-xl font-mono text-[11px] text-slate-400 border border-slate-700/70 hover:text-slate-100 transition-all cursor-pointer">
+            VELOURA EBM
+          </button>
+          <button type="button" data-track="milkyway" class="music-btn px-3 py-1.5 rounded-xl font-mono text-[11px] text-slate-400 border border-slate-700/70 hover:text-slate-100 transition-all cursor-pointer">
+            Milky Way Mixing
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Game Deck -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT COLUMN: Holographic Wheel Stage -->
+      <section class="lg:col-span-7 holo-panel holo-grid rounded-3xl p-4 sm:p-7 flex flex-col items-center justify-between gap-5">
+
+        <!-- Target / Hot-Seat Selector Strip -->
+        <div class="w-full flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800/80">
+          <span class="font-mono text-[11px] uppercase tracking-widest text-slate-400">
+            HOT SEAT:
+          </span>
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Target Player">
+            <button type="button" data-player="auto" class="player-btn pill-active px-3 py-1.5 rounded-xl font-mono text-[11px] border border-slate-700/70 transition-all cursor-pointer">
+              Auto Trio
+            </button>
+            <button type="button" data-player="Zell" class="player-btn px-3 py-1.5 rounded-xl font-mono text-[11px] text-slate-400 border border-slate-700/70 hover:text-slate-100 transition-all cursor-pointer">
+              Zell
+            </button>
+            <button type="button" data-player="Yazra" class="player-btn px-3 py-1.5 rounded-xl font-mono text-[11px] text-slate-400 border border-slate-700/70 hover:text-slate-100 transition-all cursor-pointer">
+              Yazra
+            </button>
+            <button type="button" data-player="Ari" class="player-btn px-3 py-1.5 rounded-xl font-mono text-[11px] text-slate-400 border border-slate-700/70 hover:text-slate-100 transition-all cursor-pointer">
+              Ari
+            </button>
+          </div>
+        </div>
+
+        <!-- Wheel Container (Responsive SVG, Crisp on Every Screen) -->
+        <div class="relative w-full max-w-[430px] aspect-square flex items-center justify-center my-1">
+          <!-- Top Holographic Flapper Pointer -->
+          <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-30 pointer-events-none">
+            <svg id="wheel-pointer" width="38" height="48" viewBox="0 0 38 48" fill="none">
+              <defs>
+                <filter id="ptr-glow" x="-40%" y="-40%" width="180%" height="180%">
+                  <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#f43f8e" flood-opacity="0.85" />
+                </filter>
+              </defs>
+              <path
+                d="M19 45L5 11C3.8 7.5 6.4 3.5 10.2 3.5H27.8C31.6 3.5 34.2 7.5 33 11L19 45Z"
+                fill="#f43f8e"
+                stroke="#fdf2f8"
+                stroke-width="2.2"
+                filter="url(#ptr-glow)"
+              />
+              <circle cx="19" cy="12" r="3.5" fill="#090c18" />
+            </svg>
+          </div>
+
+          <!-- Outer Glow Halo -->
+          <div class="absolute inset-3 rounded-full bg-pink-500/10 blur-2xl pointer-events-none"></div>
+
+          <!-- Main SVG Wheel -->
+          <svg
+            id="wheel-svg"
+            viewBox="0 0 500 500"
+            class="w-full h-full select-none drop-shadow-[0_0_28px_rgba(244,63,142,0.28)]"
+            aria-label="Wheel of Whoredom"
+          >
+            <defs>
+              <radialGradient id="hub-grad" cx="40%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#f472b6" />
+                <stop offset="55%" stop-color="#be185d" />
+                <stop offset="100%" stop-color="#1e1033" />
+              </radialGradient>
+              <filter id="neon-bulb-glow" x="-80%" y="-80%" width="260%" height="260%">
+                <feGaussianBlur stdDeviation="2.2" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Outer Holographic Bezel Ring -->
+            <circle cx="250" cy="250" r="240" fill="#070914" stroke="#f43f8e" stroke-opacity="0.55" stroke-width="3" />
+            <circle cx="250" cy="250" r="224" fill="none" stroke="#38bdf8" stroke-opacity="0.3" stroke-width="1.5" stroke-dasharray="4 6" />
+
+            <!-- Chasing Neon Rim Bulbs (Static Layer) -->
+            <g id="rim-bulbs"></g>
+
+            <!-- Rotating Wheel Group -->
+            <g id="wheel-rotor" transform="rotate(0 250 250)"></g>
+
+            <!-- Center Holographic Hub -->
+            <g id="wheel-hub" class="cursor-pointer">
+              <circle cx="250" cy="250" r="42" fill="#05060c" stroke="#f472b6" stroke-width="3" />
+              <circle cx="250" cy="250" r="34" fill="url(#hub-grad)" />
+              <text
+                x="250"
+                y="247"
+                text-anchor="middle"
+                fill="#ffffff"
+                font-family="Syne, sans-serif"
+                font-size="13"
+                font-weight="800"
+                letter-spacing="1.5"
+              >SPIN</text>
+              <text
+                x="250"
+                y="262"
+                text-anchor="middle"
+                fill="#fbcfe8"
+                font-family="JetBrains Mono, monospace"
+                font-size="8.5"
+                letter-spacing="1"
+              >ARI</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Action Buttons Row (Placed Outside the Wheel Stage) -->
+        <div class="w-full flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button
+            id="btn-spin"
+            type="button"
+            class="spin-btn px-8 py-3.5 rounded-2xl font-display text-sm sm:text-base font-extrabold tracking-wider text-white uppercase cursor-pointer"
+          >
+            ✦ SPIN THE WHEEL ✦
+          </button>
+          <button
+            id="btn-reroll-target"
+            type="button"
+            class="px-4 py-3.5 rounded-2xl font-mono text-xs font-medium text-cyan-200 bg-space-950/80 border border-cyan-500/35 hover:bg-cyan-950/60 transition-all cursor-pointer active:scale-95"
+          >
+            ↻ SWAP PAIR
+          </button>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: Result Card, Ari Commentary & Spin History -->
+      <section class="lg:col-span-5 flex flex-col gap-5">
+
+        <!-- Live Result & Dare Readout -->
+        <div id="result-card" class="holo-panel rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-[10px] uppercase tracking-[0.22em] text-pink-300">
+              // LANDED RESULT
+            </span>
+            <span id="result-badge" class="font-mono text-[10px] px-2.5 py-1 rounded-lg bg-pink-500/15 text-pink-200 border border-pink-500/30">
+              READY TO SPIN
+            </span>
+          </div>
+
+          <!-- Icon + Title -->
+          <div class="flex items-center gap-4">
+            <div
+              id="result-icon-box"
+              class="w-16 h-16 rounded-2xl bg-space-950/90 border border-pink-500/35 flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(244,63,142,0.2)]"
+            >
+              <!-- Active SVG icon renders here -->
+            </div>
+            <div class="min-w-0">
+              <h2 id="result-title" class="font-display text-xl sm:text-2xl font-extrabold text-white leading-tight">
+                Step Right Up, Girls
+              </h2>
+              <p id="result-pair" class="font-mono text-xs text-cyan-300 mt-1">
+                ZELL &middot; YAZRA &middot; HOLO-ARI
+              </p>
+            </div>
+          </div>
+
+          <!-- The Dare / Prompt -->
+          <div class="rounded-2xl bg-space-950/85 border border-slate-800/90 p-4">
+            <div class="font-mono text-[10px] uppercase tracking-widest text-slate-400 mb-1.5">
+              &gt; LOUNGE DIRECTIVE
+            </div>
+            <p id="result-prompt" class="text-sm text-slate-100 leading-relaxed">
+              Hit <strong class="text-pink-300">SPIN THE WHEEL</strong> to let Holo-Ari’s holographic roulette decide who’s doing what in The Pink Eclipse tonight.
+            </p>
+          </div>
+
+          <!-- Ari's Live Commentary -->
+          <div class="rounded-2xl bg-gradient-to-br from-pink-950/40 to-space-950/90 border border-pink-500/30 p-4">
+            <div class="font-mono text-[10px] uppercase tracking-widest text-pink-300 mb-1">
+              HOLO-ARI [MIC_LIVE]
+            </div>
+            <p id="ari-quips" class="font-mono text-xs text-pink-50 leading-relaxed">
+              “Welcome to Wheel of Whoredom, babes! Hatch is bolted, Spaghetts are poured, and nobody’s leaving the PVC booth until we get at least three good spins.”
+            </p>
+          </div>
+        </div>
+
+        <!-- Spin History Log -->
+        <div class="holo-panel rounded-3xl p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-mono text-xs uppercase tracking-widest text-slate-300">
+              // SPIN LOG (<span id="spin-count">0</span>)
+            </h3>
+            <button
+              id="btn-clear-log"
+              type="button"
+              class="font-mono text-[10px] text-slate-400 hover:text-rose-300 transition-colors cursor-pointer"
+            >
+              [CLEAR]
+            </button>
+          </div>
+          <div id="spin-history" class="flex flex-col gap-2 max-h-56 overflow-y-auto pr-1">
+            <div class="text-xs text-slate-500 italic py-3 text-center">
+              No spins yet. The black lacquer bar awaits.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono text-[11px] text-slate-500 px-1">
+      <span>SHIP: MILEY // AFT LOUNGE: THE PINK ECLIPSE</span>
+      <span>SUBROUTINE: ZP-MDL-042 // 14 WEDGES LOADED</span>
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Custom Vector Icons (Centered in a 40x40 viewBox for crisp SVG rendering)
+    // =========================================================================
+    const ICONS = {
+      heels: `
+        <path d="M9 11 L15 11 L17 22 L28 28 C31 29.5 32 31.5 31 33 L19 33 L15 24 L13 33 L10 33 L11 22 Z" fill="#f472b6" stroke="#fdf2f8" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M16 20 L25 26" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round"/>
+      `,
+      ballgag: `
+        <line x1="4" y1="20" x2="36" y2="20" stroke="#94a3b8" stroke-width="3.2" stroke-linecap="round"/>
+        <circle cx="20" cy="20" r="9.5" fill="#f43f8e" stroke="#fdf2f8" stroke-width="1.8"/>
+        <circle cx="17" cy="17" r="2.2" fill="#fbcfe8" opacity="0.75"/>
+        <circle cx="9" cy="20" r="2.5" fill="none" stroke="#e2e8f0" stroke-width="1.6"/>
+        <circle cx="31" cy="20" r="2.5" fill="none" stroke="#e2e8f0" stroke-width="1.6"/>
+      `,
+      cucumber: `
+        <path d="M10 30 C13 24 19 15 27 9 C29.5 7 32.5 9.5 30.5 12.5 C25 21 19 28 14 32 C11.5 33.5 8.5 32 10 30 Z" fill="#2dd4bf" stroke="#ecfeff" stroke-width="1.6"/>
+        <circle cx="18" cy="22" r="1.1" fill="#0f766e"/>
+        <circle cx="23" cy="16" r="1.1" fill="#0f766e"/>
+        <circle cx="15" cy="27" r="1.1" fill="#0f766e"/>
+        <path d="M28 9 L31 6" stroke="#a7f3d0" stroke-width="1.8" stroke-linecap="round"/>
+      `,
+      starfish: `
+        <path d="M20 5 L23.8 14.5 L34 15.2 L26.2 21.8 L28.6 32 L20 26.4 L11.4 32 L13.8 21.8 L6 15.2 L16.2 14.5 Z" fill="#fb7185" stroke="#fff1f2" stroke-width="1.6" stroke-linejoin="round"/>
+        <circle cx="20" cy="19.5" r="2.4" fill="#881337"/>
+      `,
+      oyster: `
+        <path d="M6 21 C7 11 14 8 20 8 C26 8 33 11 34 21 C32 29 25 32 20 32 C15 32 8 29 6 21 Z" fill="#a78bfa" fill-opacity="0.35" stroke="#e9d5ff" stroke-width="1.8"/>
+        <path d="M10 21 C12 14 16 12 20 12 C24 12 28 14 30 21 C28 26 24 28 20 28 C16 28 12 26 10 21 Z" fill="#f472b6" fill-opacity="0.6"/>
+        <circle cx="20" cy="20" r="4.2" fill="#f8fafc" stroke="#38bdf8" stroke-width="1.3"/>
+      `,
+      lipstick: `
+        <rect x="14" y="21" width="12" height="13" rx="2" fill="#1e293b" stroke="#cbd5e1" stroke-width="1.5"/>
+        <rect x="15.5" y="16" width="9" height="5" fill="#94a3b8"/>
+        <path d="M16.5 16 L16.5 9 C16.5 7 23.5 5 23.5 8.5 L23.5 16 Z" fill="#f43f8e" stroke="#fdf2f8" stroke-width="1.3"/>
+      `,
+      oil: `
+        <path d="M20 7 C20 7 29 18 29 24.5 C29 29.5 25 33 20 33 C15 33 11 29.5 11 24.5 C11 18 20 7 20 7 Z" fill="#fbbf24" stroke="#fef3c7" stroke-width="1.6"/>
+        <path d="M16 23 C15.5 26 17 28.5 19.5 29" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.8"/>
+      `,
+      milkjug: `
+        <path d="M12 12 L25 12 L24 16 C27.5 19 28 26 25.5 31 C24.5 32.5 14.5 32.5 13.5 31 C11 26 11.5 19 15 16 L13 13.5 Z" fill="#f8fafc" fill-opacity="0.92" stroke="#38bdf8" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M25.5 16.5 C31.5 16.5 32 25.5 26 26.5" fill="none" stroke="#f472b6" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M14.5 22 C17.5 20.5 21.5 23.5 24.5 22" fill="none" stroke="#bae6fd" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="9.5" cy="15.5" r="1.8" fill="#f8fafc"/>
+      `,
+      blindfold: `
+        <path d="M4 17 C6 15 8 15 10 16 M36 17 C34 15 32 15 30 16" stroke="#f472b6" stroke-width="2" stroke-linecap="round"/>
+        <path d="M8 14 C12 12 17 13 20 16.5 C23 13 28 12 32 14 C35 16 35 23 32 25.5 C28 28 23 27 20 23.5 C17 27 12 28 8 25.5 C5 23 5 16 8 14 Z" fill="#6d28d9" stroke="#f5d0fe" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M10.5 17.5 C13 16 16 16.5 18 18" stroke="#f472b6" stroke-width="1.4" stroke-linecap="round" fill="none" opacity="0.85"/>
+        <path d="M22 18 C24 16.5 27 16 29.5 17.5" stroke="#38bdf8" stroke-width="1.4" stroke-linecap="round" fill="none" opacity="0.85"/>
+      `,
+      collar: `
+        <ellipse cx="20" cy="18" rx="13" ry="6.5" fill="none" stroke="#e2e8f0" stroke-width="3.2"/>
+        <ellipse cx="20" cy="18" rx="13" ry="6.5" fill="none" stroke="#f43f8e" stroke-width="1.4"/>
+        <circle cx="20" cy="27.5" r="4.8" fill="none" stroke="#38bdf8" stroke-width="2.2"/>
+      `,
+      cocktail: `
+        <path d="M9 10 L31 10 L20 22 Z" fill="#f43f8e" fill-opacity="0.7" stroke="#fdf2f8" stroke-width="1.6" stroke-linejoin="round"/>
+        <line x1="20" y1="22" x2="20" y2="32" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+        <line x1="13" y1="32" x2="27" y2="32" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="24" cy="13" r="2.2" fill="#2dd4bf"/>
+      `,
+      crop: `
+        <line x1="9" y1="31" x2="25" y2="15" stroke="#cbd5e1" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M24 14 L31 8 L33 13 L26 17 Z" fill="#f43f8e" stroke="#fdf2f8" stroke-width="1.4" stroke-linejoin="round"/>
+        <circle cx="9" cy="31" r="2.5" fill="#a855f7"/>
+      `,
+      jackpot69: `
+        <circle cx="20" cy="20" r="14" fill="#f43f8e" fill-opacity="0.22" stroke="#fbbf24" stroke-width="1.8"/>
+        <text x="20" y="25" text-anchor="middle" fill="#fef08a" font-family="Syne, sans-serif" font-size="16" font-weight="800">69</text>
+      `,
+      wildcard: `
+        <circle cx="19" cy="20" r="11" fill="none" stroke="#f43f8e" stroke-width="2.6"/>
+        <circle cx="22.5" cy="17.5" r="8.5" fill="#090c18"/>
+        <circle cx="13" cy="25" r="2.4" fill="#38bdf8"/>
+      `,
+    };
+
+    // =========================================================================
+    // 14 Wheel Wedges — Lounge Cheeky vs. 22:00 Bolted Prompts
+    // =========================================================================
+    const WEDGES = [
+      {
+        id: 'heels',
+        label: 'HIGH HEELS',
+        icon: 'heels',
+        bg: '#1c1028',
+        accent: '#f472b6',
+        lounge: 'Silver-heel worship: {R} kicks back on the PVC booth while {G} traces kisses from ankle strap to knee—heels stay firmly on.',
+        spicy: 'Full heel & foot worship: {R} props their heels on {G}’s lap while {G} worships every inch from chrome stiletto to bare toes until {R} squirms.',
+        quip: '“Silver heels stay ON, babe. That’s literally Rule #1 in The Pink Eclipse.”',
+      },
+      {
+        id: 'ballgag',
+        label: 'BALL GAG',
+        icon: 'ballgag',
+        bg: '#12152a',
+        accent: '#f43f8e',
+        lounge: 'No backtalk allowed: {R} isn’t allowed to speak a single word for three minutes while {G} whispers the filthiest teasing directly into their ear.',
+        spicy: 'Quiet on set: {R} takes the neon-pink ball gag on the PVC sofa while {G} teases them relentlessly—only muffled whimpers allowed.',
+        quip: '“Honestly, Zell? Best comms-mute upgrade on the ship.”',
+      },
+      {
+        id: 'cucumber',
+        label: 'CUCUMBER',
+        icon: 'cucumber',
+        bg: '#0c1c24',
+        accent: '#2dd4bf',
+        lounge: 'Double-ended energy! {G} and {R} sit face-to-face on the PVC booth, knees interlocked, sharing a single glass—no hands allowed while the third watches.',
+        spicy: 'Double-ended special: {G} and {R} lock hips on the gloss-black PVC booth with the double dildo between them—finding a shared rhythm until both lose count.',
+        quip: '“Two ends, zero wasted space. Sharing really is caring in The Pink Eclipse.”',
+      },
+      {
+        id: 'starfish',
+        label: 'STARFISH',
+        icon: 'starfish',
+        bg: '#211022',
+        accent: '#fb7185',
+        lounge: 'The Third Pillar calls: {G} gives {R} a slow, teasing rear-massage over their lingerie while whispering exactly what’s coming after 22:00.',
+        spicy: 'Docking Bay Special: {R} bends over the black lacquer bar while {G} warms up the almond oil and explores their favourite exit.',
+        quip: '“The Third Pillar of Nahla-ism sends its regards, girls.”',
+      },
+      {
+        id: 'oyster',
+        label: 'OYSTER',
+        icon: 'oyster',
+        bg: '#14122b',
+        accent: '#a78bfa',
+        lounge: 'Pearl service: {G} drops to their knees in front of {R} for slow, teasing kisses along their inner thighs—stopping just shy of the main event.',
+        spicy: 'All-you-can-eat oyster bar: {R} leans back on the gloss-black PVC while {G} goes down on them unhurriedly until their knees shake.',
+        quip: '“Five-star lounge service. And yes, I’m watching from the bar.”',
+      },
+      {
+        id: 'lipstick',
+        label: 'LIPSTICK',
+        icon: 'lipstick',
+        bg: '#221024',
+        accent: '#f43f8e',
+        lounge: 'Mark your territory: {G} puts on fresh Pink Eclipse gloss and leaves three lipstick marks wherever they choose on {R}.',
+        spicy: 'Lipstick trail: {G} paints a trail of neon-pink kiss marks from {R}’s collarbones all the way down between their thighs.',
+        quip: '“Wait, hold still—let me check if that shade clashes with the booth.”',
+      },
+      {
+        id: 'oil',
+        label: 'ALMOND OIL',
+        icon: 'oil',
+        bg: '#1e1712',
+        accent: '#fbbf24',
+        lounge: 'Space-Spa mode: {G} warms up Miley’s vanilla-almond oil and gives {R} a slow, shiny shoulder-and-leg massage under the lounge neon.',
+        spicy: 'Slippery when wet: {G} slicks {R} down from hips to toes with warm almond oil on the wet-room slate—and doesn’t stop until everything is gleaming.',
+        quip: '“Warm almond oil? Classic Zell. Somebody grab two towels before we slide off the booth.”',
+      },
+      {
+        id: 'milkjug',
+        label: 'MILK JUG',
+        icon: 'milkjug',
+        bg: '#111b2e',
+        accent: '#e0f2fe',
+        lounge: 'Fresh from the forward berth: {G} pulls {R} into their lap for slow, teasing chest worship while trading their filthiest whispered confessions.',
+        spicy: 'Lactation fun! {R} gets comfy in {G}’s lap on the PVC cushions while {G} teases, tastes, and drinks straight from the tap—not a single drop wasted.',
+        quip: '“Milky Way Mixing, indeed. Honestly, you two should put this on the lounge drinks menu.”',
+      },
+      {
+        id: 'blindfold',
+        label: 'BLINDFOLD',
+        icon: 'blindfold',
+        bg: '#1c1030',
+        accent: '#c084fc',
+        lounge: 'Lights out: {R} slips on a black satin blindfold while {G} traces kisses and whispered dares—{R} has to guess what’s coming next without peeking.',
+        spicy: 'Sensory deprivation: {R} is blindfolded on the black PVC booth while {G} (and a surprise third pair of hands) teases them mercilessly—no peeking until they beg.',
+        quip: '“No peeking, babe. Trust me, it’s way funnier when you don’t know whose hands are on you.”',
+      },
+      {
+        id: 'collar',
+        label: 'PVC COLLAR',
+        icon: 'collar',
+        bg: '#11162a',
+        accent: '#38bdf8',
+        lounge: 'Sunny-dom in charge: {R} clips on the gloss-black PVC collar and has to call {G} “Ma’am” for the next two spins.',
+        spicy: 'Collar & commands: {G} fastens the O-ring PVC collar on {R} and directs every touch, position, and pace for the next round—no arguing.',
+        quip: '“Good girl. Look how nicely that silver O-ring catches the neon.”',
+      },
+      {
+        id: 'cocktail',
+        label: 'SPAGHETT',
+        icon: 'cocktail',
+        bg: '#1f1022',
+        accent: '#f472b6',
+        lounge: 'Bar break! Everyone takes a sip of cold Spaghett while {G} sits in {R}’s lap and shares a slow, lingering kiss.',
+        spicy: 'Mixology round: {G} pours a chilled drop of Spaghett right along {R}’s collarbone and licks every last trace clean off their skin.',
+        quip: '“Natalja’s Pass Special coming right up—rim glaze optional.”',
+      },
+      {
+        id: 'crop',
+        label: 'SPACE CROP',
+        icon: 'crop',
+        bg: '#171228',
+        accent: '#a855f7',
+        lounge: 'Light sting: {G} gives {R} three playful taps with the crop over their thong while {R} counts them out loud.',
+        spicy: 'Red glow: {R} braces against the gloss-black PVC booth while {G} delivers six crisp, stinging smacks—kissing each one better right after.',
+        quip: '“Ooh, listen to that echo in the aft lounge. Petal can’t even drown that out.”',
+      },
+      {
+        id: 'jackpot69',
+        label: '69 JACKPOT',
+        icon: 'jackpot69',
+        bg: '#23160f',
+        accent: '#fbbf24',
+        lounge: 'Sheetlock warm-up: {G} and {R} tangle up head-to-toe on the velvet cushions for sixty seconds of mutual teasing.',
+        spicy: 'JACKPOT! Full inverted 69 sheetlock between {G} and {R} on the forward berth—bonus points if the third joins in from the side.',
+        quip: '“DING DING DING! We have a winner! Somebody cue the VELOURA bassline!”',
+      },
+      {
+        id: 'wildcard',
+        label: 'ARI CHOICE',
+        icon: 'wildcard',
+        bg: '#1a0e24',
+        accent: '#38bdf8',
+        lounge: 'Wildcard! Holo-Ari takes the mic: both sisters trade one piece of lingerie right now while Ari rates their form out of ten.',
+        spicy: 'FULL SERVICE WILDCARD! Holo-Ari hijacks the spin—all three climb onto the black lacquer bar top for an uninhibited trio free-for-all.',
+        quip: '“My wheel, my rules, babes! Touch-light parameters set to MAXIMUM.”',
+      },
+    ];
+
+    const PLAYERS = ['Zell', 'Yazra', 'Ari'];
+
+    // =========================================================================
+    // Game State
+    // =========================================================================
+    let currentRotation = 0; // degrees clockwise
+    let isSpinning = false;
+    let soundOn = true;
+    let spicyMode = true; // true = 22:00 Bolted, false = Lounge Cheeky
+    let selectedHotSeat = 'auto';
+    let lastWedge = null;
+    let lastPair = { giver: 'Ari', receiver: 'Zell' };
+    let spinHistory = [];
+    let bulbPhase = 0;
+
+    // Synthesized Tone.js Instruments (created lazily on user gesture)
+    let tickSynth = null;
+    let winSynth = null;
+    let currentTrack = 'off';
+    let musicMaster = null;
+    let activeMusicNodes = [];
+    let activeMusicLoops = [];
+
+    function initAudio() {
+      if (!soundOn || typeof Tone === 'undefined') return;
+      try {
+        if (Tone.context.state !== 'running') {
+          Tone.start();
+        }
+        if (!tickSynth) {
+          tickSynth = new Tone.MembraneSynth({
+            pitchDecay: 0.015,
+            octaves: 3,
+            envelope: { attack: 0.001, decay: 0.05, sustain: 0, release: 0.02 },
+          }).toDestination();
+          tickSynth.volume.value = -10;
+        }
+        if (!winSynth) {
+          winSynth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.02, decay: 0.25, sustain: 0.12, release: 0.6 },
+          }).toDestination();
+          winSynth.volume.value = -8;
+        }
+      } catch (_err) {
+        // Ignore audio init errors in restricted frames
+      }
+    }
+
+    function playTick(speedRatio = 1) {
+      if (!soundOn || !tickSynth) return;
+      try {
+        const note = speedRatio > 0.5 ? 'C5' : 'G4';
+        tickSynth.triggerAttackRelease(note, '32n');
+      } catch (_err) {}
+    }
+
+    function playWinChime(isJackpot = false) {
+      if (!soundOn || !winSynth) return;
+      try {
+        const now = Tone.now();
+        if (isJackpot) {
+          winSynth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+          winSynth.triggerAttackRelease(['D5', 'F#5', 'A5'], '8n', now + 0.12);
+          winSynth.triggerAttackRelease(['E5', 'G#5', 'B5', 'E6'], '4n', now + 0.25);
+        } else {
+          winSynth.triggerAttackRelease(['F4', 'A4', 'C5'], '8n', now);
+          winSynth.triggerAttackRelease(['G4', 'B4', 'D5', 'G5'], '4n', now + 0.12);
+        }
+      } catch (_err) {}
+    }
+
+    // =========================================================================
+    // Synthesized Lounge Music Deck (Tone.js — Zero External Audio URLs)
+    // =========================================================================
+    function stopLoungeMusic() {
+      try {
+        if (typeof Tone !== 'undefined') {
+          Tone.Transport.stop();
+          Tone.Transport.cancel(0);
+        }
+        activeMusicLoops.forEach((loop) => {
+          try { loop.stop(); loop.dispose(); } catch (_e) {}
+        });
+        activeMusicNodes.forEach((node) => {
+          try { node.dispose(); } catch (_e) {}
+        });
+      } catch (_err) {}
+      activeMusicLoops = [];
+      activeMusicNodes = [];
+    }
+
+    async function setLoungeTrack(trackId) {
+      currentTrack = trackId;
+      stopLoungeMusic();
+
+      const statusEl = document.getElementById('music-status');
+      const eqEl = document.getElementById('eq-indicator');
+
+      if (trackId === 'off' || typeof Tone === 'undefined') {
+        statusEl.textContent = 'Muted';
+        statusEl.className = 'text-slate-500 normal-case tracking-normal';
+        eqEl.classList.add('hidden');
+        return;
+      }
+
+      try {
+        await Tone.start();
+        if (!musicMaster) {
+          musicMaster = new Tone.Gain(0.28).toDestination();
+        }
+
+        const reverb = new Tone.Reverb({ decay: 3.2, wet: 0.35 }).connect(musicMaster);
+        const delay = new Tone.FeedbackDelay('8n.', 0.25).connect(reverb);
+        activeMusicNodes.push(reverb, delay);
+
+        if (trackId === 'petal') {
+          // Dreamy slow-glow lounge pad + soft pluck arpeggio (90 BPM)
+          Tone.Transport.bpm.value = 90;
+          const pad = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.8, decay: 0.5, sustain: 0.65, release: 2.0 },
+          }).connect(reverb);
+          pad.volume.value = -10;
+
+          const pluck = new Tone.Synth({
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.02, decay: 0.3, sustain: 0.05, release: 0.6 },
+          }).connect(delay);
+          pluck.volume.value = -13;
+
+          const kick = new Tone.MembraneSynth({
+            pitchDecay: 0.04,
+            octaves: 4,
+            envelope: { attack: 0.005, decay: 0.18, sustain: 0, release: 0.1 },
+          }).connect(musicMaster);
+          kick.volume.value = -12;
+
+          activeMusicNodes.push(pad, pluck, kick);
+
+          const chords = [
+            ['F3', 'A3', 'C4', 'E4'],
+            ['D3', 'F3', 'A3', 'C4'],
+            ['Bb2', 'D3', 'F3', 'A3'],
+            ['C3', 'E3', 'G3', 'B3'],
+          ];
+          const arpNotes = ['A4', 'C5', 'E5', 'G5', 'E5', 'C5', 'A4', 'F4'];
+          let chordIdx = 0;
+
+          const padLoop = new Tone.Loop((time) => {
+            pad.triggerAttackRelease(chords[chordIdx % chords.length], '1m', time);
+            chordIdx++;
+          }, '1m').start(0);
+
+          const arpSeq = new Tone.Sequence((time, note) => {
+            pluck.triggerAttackRelease(note, '8n', time);
+          }, arpNotes, '4n').start(0);
+
+          const kickLoop = new Tone.Loop((time) => {
+            kick.triggerAttackRelease('C1', '8n', time);
+          }, '2n').start(0);
+
+          activeMusicLoops.push(padLoop, arpSeq, kickLoop);
+          statusEl.textContent = 'Petal Loop (90 BPM)';
+          statusEl.className = 'text-pink-300 normal-case tracking-normal';
+        } else if (trackId === 'veloura') {
+          // Dark throbbing sub-bass EBM club pulse (116 BPM)
+          Tone.Transport.bpm.value = 116;
+          const filter = new Tone.Filter(520, 'lowpass').connect(musicMaster);
+          const bass = new Tone.MonoSynth({
+            oscillator: { type: 'sawtooth' },
+            envelope: { attack: 0.01, decay: 0.16, sustain: 0.25, release: 0.12 },
+            filterEnvelope: { attack: 0.01, decay: 0.15, sustain: 0.2, baseFrequency: 120, octaves: 2.5 },
+          }).connect(filter);
+          bass.volume.value = -9;
+
+          const kick = new Tone.MembraneSynth({
+            pitchDecay: 0.03,
+            octaves: 5,
+            envelope: { attack: 0.001, decay: 0.22, sustain: 0, release: 0.08 },
+          }).connect(musicMaster);
+          kick.volume.value = -6;
+
+          const hat = new Tone.NoiseSynth({
+            noise: { type: 'white' },
+            envelope: { attack: 0.001, decay: 0.045, sustain: 0 },
+          }).connect(new Tone.Filter(6500, 'highpass').connect(musicMaster));
+          hat.volume.value = -20;
+
+          const stab = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'sawtooth' },
+            envelope: { attack: 0.02, decay: 0.25, sustain: 0.1, release: 0.4 },
+          }).connect(delay);
+          stab.volume.value = -16;
+
+          activeMusicNodes.push(filter, bass, kick, hat, stab);
+
+          const bassPattern = ['A1', 'A1', 'A2', 'A1', 'G1', 'G1', 'F1', 'E1'];
+          const bassSeq = new Tone.Sequence((time, note) => {
+            bass.triggerAttackRelease(note, '16n', time);
+          }, bassPattern, '8n').start(0);
+
+          const kickLoop = new Tone.Loop((time) => {
+            kick.triggerAttackRelease('C1', '8n', time);
+          }, '4n').start(0);
+
+          const hatLoop = new Tone.Loop((time) => {
+            hat.triggerAttackRelease('32n', time);
+          }, '8n').start('8n');
+
+          const stabLoop = new Tone.Loop((time) => {
+            stab.triggerAttackRelease(['A3', 'C4', 'E4'], '8n', time);
+          }, '1m').start('2n');
+
+          activeMusicLoops.push(bassSeq, kickLoop, hatLoop, stabLoop);
+          statusEl.textContent = 'VELOURA Sub-Bass EBM (116 BPM)';
+          statusEl.className = 'text-purple-300 normal-case tracking-normal';
+        } else if (trackId === 'milkyway') {
+          // Ari's #84 neon synthwave cruise (104 BPM)
+          Tone.Transport.bpm.value = 104;
+          const synthBass = new Tone.Synth({
+            oscillator: { type: 'fmsawtooth' },
+            envelope: { attack: 0.01, decay: 0.2, sustain: 0.35, release: 0.2 },
+          }).connect(new Tone.Filter(680, 'lowpass').connect(musicMaster));
+          synthBass.volume.value = -10;
+
+          const bell = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 0.015, decay: 0.35, sustain: 0.12, release: 0.9 },
+          }).connect(delay);
+          bell.volume.value = -11;
+
+          const kick = new Tone.MembraneSynth({
+            pitchDecay: 0.035,
+            octaves: 4,
+            envelope: { attack: 0.002, decay: 0.18, sustain: 0, release: 0.08 },
+          }).connect(musicMaster);
+          kick.volume.value = -9;
+
+          activeMusicNodes.push(synthBass, bell, kick);
+
+          const bassLine = ['C2', 'C2', 'G2', 'C2', 'A1', 'A1', 'E2', 'A1', 'F1', 'F1', 'C2', 'F1', 'G1', 'G1', 'D2', 'G1'];
+          const leadMelody = ['E4', null, 'G4', 'B4', 'C5', null, 'B4', 'G4', 'A4', null, 'C5', 'E5', 'D5', null, 'B4', 'G4'];
+
+          const bassSeq = new Tone.Sequence((time, note) => {
+            synthBass.triggerAttackRelease(note, '8n', time);
+          }, bassLine, '8n').start(0);
+
+          const leadSeq = new Tone.Sequence((time, note) => {
+            if (note) bell.triggerAttackRelease(note, '8n', time);
+          }, leadMelody, '8n').start(0);
+
+          const kickLoop = new Tone.Loop((time) => {
+            kick.triggerAttackRelease('C1', '8n', time);
+          }, '4n').start(0);
+
+          activeMusicLoops.push(bassSeq, leadSeq, kickLoop);
+          statusEl.textContent = 'Milky Way Mixing (104 BPM)';
+          statusEl.className = 'text-cyan-300 normal-case tracking-normal';
+        }
+
+        Tone.Transport.start();
+        eqEl.classList.remove('hidden');
+      } catch (_err) {
+        statusEl.textContent = 'Audio blocked — tap again';
+        eqEl.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // SVG Wheel Builder
+    // =========================================================================
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+      return el;
+    }
+
+    function polarToCartesian(cx, cy, r, angleDeg) {
+      const rad = (angleDeg * Math.PI) / 180;
+      return {
+        x: cx + r * Math.cos(rad),
+        y: cy + r * Math.sin(rad),
+      };
+    }
+
+    function buildWheel() {
+      const rotor = document.getElementById('wheel-rotor');
+      const rimBulbs = document.getElementById('rim-bulbs');
+      rotor.innerHTML = '';
+      rimBulbs.innerHTML = '';
+
+      const cx = 250;
+      const cy = 250;
+      const outerR = 220;
+      const innerR = 42;
+      const count = WEDGES.length;
+      const sliceDeg = 360 / count;
+
+      // Build 28 chasing neon rim bulbs
+      const bulbCount = 28;
+      for (let b = 0; b < bulbCount; b++) {
+        const ang = (b * 360) / bulbCount - 90;
+        const pos = polarToCartesian(cx, cy, 232, ang);
+        const bulb = createSvgEl('circle', {
+          cx: pos.x.toFixed(2),
+          cy: pos.y.toFixed(2),
+          r: 3.4,
+          fill: b % 2 === 0 ? '#f43f8e' : '#38bdf8',
+          filter: 'url(#neon-bulb-glow)',
+          class: 'rim-bulb',
+          'data-idx': b,
+        });
+        rimBulbs.appendChild(bulb);
+      }
+
+      // Build wedges, divider pegs, icons, and labels
+      WEDGES.forEach((w, i) => {
+        const startDeg = i * sliceDeg - 90;
+        const endDeg = (i + 1) * sliceDeg - 90;
+        const midDeg = startDeg + sliceDeg / 2;
+
+        const p1 = polarToCartesian(cx, cy, outerR, startDeg);
+        const p2 = polarToCartesian(cx, cy, outerR, endDeg);
+        const p3 = polarToCartesian(cx, cy, innerR, endDeg);
+        const p4 = polarToCartesian(cx, cy, innerR, startDeg);
+
+        const largeArc = sliceDeg > 180 ? 1 : 0;
+        const d = [
+          `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+          `A ${outerR} ${outerR} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+          `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
+          `A ${innerR} ${innerR} 0 ${largeArc} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+          'Z',
+        ].join(' ');
+
+        const path = createSvgEl('path', {
+          d,
+          fill: w.bg,
+          stroke: w.accent,
+          'stroke-opacity': '0.45',
+          'stroke-width': '1.2',
+        });
+        rotor.appendChild(path);
+
+        // Outer neon accent arc trim on each wedge
+        const trim1 = polarToCartesian(cx, cy, outerR - 3, startDeg + 0.8);
+        const trim2 = polarToCartesian(cx, cy, outerR - 3, endDeg - 0.8);
+        const trimPath = createSvgEl('path', {
+          d: `M ${trim1.x.toFixed(2)} ${trim1.y.toFixed(2)} A ${outerR - 3} ${outerR - 3} 0 0 1 ${trim2.x.toFixed(2)} ${trim2.y.toFixed(2)}`,
+          fill: 'none',
+          stroke: w.accent,
+          'stroke-width': '3',
+          'stroke-linecap': 'round',
+          opacity: '0.85',
+        });
+        rotor.appendChild(trimPath);
+
+        // Content group rotated so centerline points straight UP (12 o'clock)
+        const contentG = createSvgEl('g', {
+          transform: `rotate(${(midDeg + 90).toFixed(2)} ${cx} ${cy})`,
+        });
+
+        // Label near outer rim
+        const label = createSvgEl('text', {
+          x: cx,
+          y: cy - 193,
+          'text-anchor': 'middle',
+          fill: '#f8fafc',
+          'font-family': 'JetBrains Mono, monospace',
+          'font-size': '7.8',
+          'font-weight': '700',
+          'letter-spacing': '0.4',
+        });
+        label.textContent = w.label;
+        contentG.appendChild(label);
+
+        // Custom vector icon centered inside wedge
+        const iconG = createSvgEl('g', {
+          transform: `translate(${cx - 17}, ${cy - 176}) scale(0.85)`,
+        });
+        iconG.innerHTML = ICONS[w.icon] || ICONS.wildcard;
+        contentG.appendChild(iconG);
+
+        rotor.appendChild(contentG);
+
+        // Metallic boundary peg at startDeg
+        const pegPos = polarToCartesian(cx, cy, outerR - 1, startDeg);
+        const peg = createSvgEl('circle', {
+          cx: pegPos.x.toFixed(2),
+          cy: pegPos.y.toFixed(2),
+          r: 2.6,
+          fill: '#fdf2f8',
+          stroke: '#f43f8e',
+          'stroke-width': '1',
+        });
+        rotor.appendChild(peg);
+      });
+    }
+
+    // Subtle chasing neon bulb animation
+    function animateBulbs() {
+      bulbPhase = (bulbPhase + 1) % 2;
+      document.querySelectorAll('.rim-bulb').forEach((bulb) => {
+        const idx = Number(bulb.dataset.idx);
+        const lit = (idx + bulbPhase) % 2 === 0;
+        bulb.setAttribute('opacity', lit ? '1' : '0.32');
+      });
+    }
+
+    // =========================================================================
+    // Pair Assignment & Result Display
+    // =========================================================================
+    function pickPair() {
+      let receiver;
+      if (selectedHotSeat === 'auto') {
+        receiver = PLAYERS[Math.floor(Math.random() * PLAYERS.length)];
+      } else {
+        receiver = selectedHotSeat;
+      }
+      const others = PLAYERS.filter((p) => p !== receiver);
+      const giver = others[Math.floor(Math.random() * others.length)];
+      return { giver, receiver };
+    }
+
+    function renderIconBox(iconKey) {
+      const box = document.getElementById('result-icon-box');
+      box.innerHTML = `<svg viewBox="0 0 40 40" class="w-11 h-11">${ICONS[iconKey] || ICONS.wildcard}</svg>`;
+    }
+
+    function displayResult(wedge, pair, addToLog = true) {
+      lastWedge = wedge;
+      lastPair = pair;
+
+      const card = document.getElementById('result-card');
+      card.classList.remove('result-pop');
+      void card.offsetWidth; // trigger reflow for animation
+      card.classList.add('result-pop');
+
+      const rawPrompt = spicyMode ? wedge.spicy : wedge.lounge;
+      const filledPrompt = rawPrompt
+        .replace(/\{G\}/g, `<strong class="text-pink-300">${pair.giver}</strong>`)
+        .replace(/\{R\}/g, `<strong class="text-cyan-300">${pair.receiver}</strong>`);
+
+      renderIconBox(wedge.icon);
+      document.getElementById('result-title').textContent = wedge.label;
+      document.getElementById('result-pair').textContent = `${pair.giver.toUpperCase()}  ➔  ${pair.receiver.toUpperCase()}`;
+      document.getElementById('result-badge').textContent = spicyMode ? '22:00 BOLTED' : 'LOUNGE CHEEKY';
+      document.getElementById('result-prompt').innerHTML = filledPrompt;
+      document.getElementById('ari-quips').textContent = wedge.quip;
+
+      if (addToLog) {
+        spinHistory.unshift({
+          label: wedge.label,
+          icon: wedge.icon,
+          accent: wedge.accent,
+          giver: pair.giver,
+          receiver: pair.receiver,
+          mode: spicyMode ? 'BOLTED' : 'CHEEKY',
+        });
+        if (spinHistory.length > 25) spinHistory.pop();
+        renderHistory();
+      }
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('spin-history');
+      document.getElementById('spin-count').textContent = spinHistory.length;
+
+      if (!spinHistory.length) {
+        container.innerHTML = `<div class="text-xs text-slate-500 italic py-3 text-center">No spins yet. The black lacquer bar awaits.</div>`;
+        return;
+      }
+
+      container.innerHTML = spinHistory
+        .map(
+          (item, i) => `
+          <div class="p-2.5 rounded-xl bg-space-950/80 border border-slate-800/80 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-lg bg-space-900 border border-slate-700/70 flex items-center justify-center shrink-0">
+                <svg viewBox="0 0 40 40" class="w-6 h-6">${ICONS[item.icon] || ICONS.wildcard}</svg>
+              </div>
+              <div class="min-w-0">
+                <div class="font-mono text-xs font-semibold text-slate-100 truncate">${item.label}</div>
+                <div class="font-mono text-[10px] text-cyan-300/90">${item.giver} ➔ ${item.receiver}</div>
+              </div>
+            </div>
+            <span class="shrink-0 font-mono text-[9px] px-2 py-0.5 rounded bg-pink-500/15 text-pink-200 border border-pink-500/20">
+              #${spinHistory.length - i}
+            </span>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    // =========================================================================
+    // Smooth Physics Spin Engine
+    // =========================================================================
+    function kickPointer() {
+      const ptr = document.getElementById('wheel-pointer');
+      ptr.style.transform = 'rotate(-16deg)';
+      setTimeout(() => {
+        ptr.style.transform = 'rotate(0deg)';
+      }, 60);
+    }
+
+    function spinWheel() {
+      if (isSpinning) return;
+      initAudio();
+
+      isSpinning = true;
+      const btnSpin = document.getElementById('btn-spin');
+      btnSpin.disabled = true;
+      btnSpin.textContent = '✦ SPINNING... ✦';
+
+      const rotor = document.getElementById('wheel-rotor');
+      const sliceDeg = 360 / WEDGES.length;
+
+      // 5 to 8 full spins + random landing offset
+      const extraSpins = (5 + Math.floor(Math.random() * 4)) * 360;
+      const randomAngle = Math.random() * 360;
+      const startRot = currentRotation;
+      const targetRot = startRot + extraSpins + randomAngle;
+      const duration = 4200 + Math.random() * 900;
+      const startTime = performance.now();
+
+      let lastPegIndex = Math.floor(startRot / sliceDeg);
+
+      function easeOutQuint(t) {
+        return 1 - Math.pow(1 - t, 5);
+      }
+
+      function frame(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = easeOutQuint(progress);
+        currentRotation = startRot + (targetRot - startRot) * eased;
+
+        rotor.setAttribute('transform', `rotate(${currentRotation.toFixed(2)} 250 250)`);
+
+        // Detect peg crossings for tactile flapper kick & synthesized click
+        const currentPegIndex = Math.floor(currentRotation / sliceDeg);
+        if (currentPegIndex !== lastPegIndex) {
+          lastPegIndex = currentPegIndex;
+          kickPointer();
+          playTick(1 - progress);
+        }
+
+        if (progress < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          // Determine winning wedge directly beneath 12 o'clock pointer
+          const normalized = ((currentRotation % 360) + 360) % 360;
+          const pointerAngle = (360 - normalized) % 360;
+          const winIdx = Math.floor(pointerAngle / sliceDeg) % WEDGES.length;
+          const winner = WEDGES[winIdx];
+
+          const pair = pickPair();
+          displayResult(winner, pair, true);
+          playWinChime(winner.id === 'jackpot69' || winner.id === 'wildcard');
+
+          isSpinning = false;
+          btnSpin.disabled = false;
+          btnSpin.textContent = '✦ SPIN THE WHEEL ✦';
+        }
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    // =========================================================================
+    // Event Wiring
+    // =========================================================================
+    document.getElementById('btn-spin').addEventListener('click', spinWheel);
+    document.getElementById('wheel-hub').addEventListener('click', spinWheel);
+
+    document.getElementById('btn-reroll-target').addEventListener('click', () => {
+      if (!lastWedge) {
+        spinWheel();
+        return;
+      }
+      const nextPair = pickPair();
+      displayResult(lastWedge, nextPair, false);
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? '🔊 SFX: ON' : '🔇 SFX: OFF';
+    });
+
+    document.getElementById('btn-mode').addEventListener('click', (e) => {
+      spicyMode = !spicyMode;
+      e.target.textContent = spicyMode ? '🔥 MODE: 22:00 BOLTED' : '🍸 MODE: LOUNGE CHEEKY';
+      if (lastWedge) {
+        displayResult(lastWedge, lastPair, false);
+      }
+    });
+
+    document.querySelectorAll('.player-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.player-btn').forEach((b) => {
+          b.classList.remove('pill-active');
+          b.classList.add('text-slate-400');
+        });
+        btn.classList.add('pill-active');
+        btn.classList.remove('text-slate-400');
+        selectedHotSeat = btn.dataset.player;
+      });
+    });
+
+    document.getElementById('btn-clear-log').addEventListener('click', () => {
+      spinHistory = [];
+      renderHistory();
+    });
+
+    // Lounge Music Deck switcher
+    document.querySelectorAll('.music-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.music-btn').forEach((b) => {
+          b.classList.remove('pill-active');
+          b.classList.add('text-slate-400');
+        });
+        btn.classList.add('pill-active');
+        btn.classList.remove('text-slate-400');
+        setLoungeTrack(btn.dataset.track);
+      });
+    });
+
+    // Initialize on window load
+    window.onload = function () {
+      buildWheel();
+      renderIconBox('wildcard');
+      setInterval(animateBulbs, 450);
+    };
+  </script>
+</body>
+</html>
